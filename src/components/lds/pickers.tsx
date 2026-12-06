@@ -1,5 +1,5 @@
 'use client'
-// 🔁 LDS 사본 — 원본 lumpen-admin/src/components/lds/(button.tsx 는 src/components/ui/button.tsx) · lds.css 1.17.0 · 2026-12-06 복사(M-047). 고친 것: 단추 import 경로 · CSS 경로(styles/lds/). 다른 점은 이 줄 아래 「🔁 사본 차이」에만 적는다.
+// 🔁 LDS 사본 — 원본 lumpen-admin/src/components/lds/(button.tsx 는 src/components/ui/button.tsx) · lds.css 1.18.0 · 어드민 main d5bc7e0 · 2026-12-06 복사(M-047). 고친 것: 단추 import 경로 · CSS 경로(styles/lds/)뿐 — 모양은 원본에서 고친다.
 // @ds-version 1.14.0 — LDS 고르기 창(M-078 · 위키 lds §14-4): 드롭다운 · 달력. 달력 제어형 · 마지막 날(1.14.0 §14-13).
 // 브라우저 기본 고르기 창(<select> 목록 · <input type="date"> 달력)은 기기마다 모양이 달라 LDS 가 그린다.
 // 넓은 화면 = 칸 아래 카드 · 폰 = 아래에서 올라오는 시트(CSS 가 화면 폭으로 고른다). 폼 제출은 숨은 칸(name).
@@ -49,18 +49,18 @@ function Trigger({
   open: boolean
   controls: string
   popup: 'listbox' | 'dialog'
-  disabled?: boolean
+  disabled?: boolean | undefined
   text: string
   /** 칸이 좁을 때 보이는 짧은 글(CSS 컨테이너 쿼리가 고른다 · 화면 읽기는 text) */
-  shortText?: string
+  shortText?: string | undefined
   placeholder: string
   onClick: () => void
   onKeyDown: (e: KeyboardEvent<HTMLButtonElement>) => void
   triggerRef: React.RefObject<HTMLButtonElement | null>
   /** 🆕 §14-14 화면 읽기 이름 — 주면 고른 값 글 대신 이 이름으로 읽힌다 */
-  ariaLabel?: string
+  ariaLabel?: string | undefined
   /** 🆕 §14-14 M-104 짧은 글을 보일 때 원래 이름(누르고 있으면 보임) */
-  title?: string
+  title?: string | undefined
 }) {
   return (
     <button
@@ -379,7 +379,7 @@ export function DatePicker({
   const onGridKey = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.key in ARROW_DAYS) {
       e.preventDefault()
-      setFocus((f) => addDays(f, ARROW_DAYS[e.key]))
+      setFocus((f) => addDays(f, ARROW_DAYS[e.key] ?? 0))
     } else if (e.key === 'PageUp' || e.key === 'PageDown') {
       e.preventDefault()
       setFocus((f) => addMonths(f, e.key === 'PageUp' ? -1 : 1))

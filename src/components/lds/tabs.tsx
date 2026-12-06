@@ -1,5 +1,5 @@
 'use client'
-// 🔁 LDS 사본 — 원본 lumpen-admin/src/components/lds/(button.tsx 는 src/components/ui/button.tsx) · lds.css 1.17.0 · 2026-12-06 복사(M-047). 고친 것: 단추 import 경로 · CSS 경로(styles/lds/). 다른 점은 이 줄 아래 「🔁 사본 차이」에만 적는다.
+// 🔁 LDS 사본 — 원본 lumpen-admin/src/components/lds/(button.tsx 는 src/components/ui/button.tsx) · lds.css 1.18.0 · 어드민 main d5bc7e0 · 2026-12-06 복사(M-047). 고친 것: 단추 import 경로 · CSS 경로(styles/lds/)뿐 — 모양은 원본에서 고친다.
 // @ds-version 1.6.0 — LDS 밑줄 탭(M-078 · 위키 lds §14-7): 같은 화면 안 구역 바꾸기. 주소가 바뀌는 거르기는 ListTabs(알약).
 // 🔴 복붙 이식 대상: 외부 util import 금지 · 색은 lds.css 시맨틱 토큰만.
 import { useCallback, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
@@ -57,6 +57,7 @@ export function Tabs({
     if (!move) return
     e.preventDefault()
     const next = items[move(index, items.length)]
+    if (!next) return
     choose(next.id)
     document.getElementById(`${base}-tab-${next.id}`)?.focus()
   }

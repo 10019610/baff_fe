@@ -1,5 +1,5 @@
 'use client'
-// 🔁 LDS 사본 — 원본 lumpen-admin/src/components/lds/(button.tsx 는 src/components/ui/button.tsx) · lds.css 1.17.0 · 2026-12-06 복사(M-047). 고친 것: 단추 import 경로 · CSS 경로(styles/lds/). 다른 점은 이 줄 아래 「🔁 사본 차이」에만 적는다.
+// 🔁 LDS 사본 — 원본 lumpen-admin/src/components/lds/(button.tsx 는 src/components/ui/button.tsx) · lds.css 1.18.0 · 어드민 main d5bc7e0 · 2026-12-06 복사(M-047). 고친 것: 단추 import 경로 · CSS 경로(styles/lds/)뿐 — 모양은 원본에서 고친다.
 // @ds-version 1.5.0 — LDS 접기 · 모달(M-078 · 위키 lds §14-6): 접기(Disclosure) · 모달(Modal) · 확인 창(ConfirmDialog · confirm() 대신).
 // 🔴 복붙 이식 대상: 외부 util import 금지 · 색은 lds.css 시맨틱 토큰만.
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
@@ -100,6 +100,7 @@ export function Modal({
     if (!list.length) return
     const first = list[0]
     const last = list[list.length - 1]
+    if (!first || !last) return
     if (e.shiftKey && document.activeElement === first) {
       e.preventDefault()
       last.focus()

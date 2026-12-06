@@ -1,0 +1,6 @@
+{
+  "extends": "./tsconfig.app.json",
+  "compilerOptions": { "noUncheckedIndexedAccess": true, "exactOptionalPropertyTypes": true, "incremental": false, "tsBuildInfoFile": null },
+  "include": ["src/vite-env.d.ts", "src/components/lds/*.ts", "src/components/lds/*.tsx"],
+  "exclude": ["node_modules", "src/components/lds/*.test.ts", "src/components/lds/*.test.tsx", "src/components/lds/parts-*.tsx"]
+}

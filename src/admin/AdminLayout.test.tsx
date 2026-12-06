@@ -53,6 +53,7 @@ describe('AdminLayout', () => {
     renderAt('/admin/overview');
     expect(document.querySelector('.lds-shell')?.classList.contains('lds-shell--viewport')).toBe(true);
     expect(document.querySelector('.lds-scope')?.getAttribute('data-lds-brand')).toBe('lumpen');
+    for (const l of document.querySelectorAll('link[rel="stylesheet"]')) expect(l.hasAttribute('data-precedence')).toBe(false);
   });
   it('「체인지업 어드민」 이름 · 로그아웃을 누르면 logout', () => {
     renderAt('/admin/overview');

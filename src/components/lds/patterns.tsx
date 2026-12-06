@@ -1,5 +1,5 @@
-// 🔁 LDS 사본 — 원본 lumpen-admin/src/components/lds/(button.tsx 는 src/components/ui/button.tsx) · lds.css 1.17.0 · 2026-12-06 복사(M-047). 고친 것: 단추 import 경로 · CSS 경로(styles/lds/). 다른 점은 이 줄 아래 「🔁 사본 차이」에만 적는다.
-// @ds-version 1.14.0 — Lumpen Design System (LDS) 화면 패턴(1.1.0 M-074) · 입력 · 폼(1.2.0 M-078) · 섹션 · 상세 틀 · 목록 줄 옵션(1.10.0 M-088 §14-10) · 폼 묶음 · 글 칸(1.11.0 M-089) · 누르는 줄 · 줄 묶음(1.14.0 데스크 M-178 §14-13). SSOT: lumpen-admin (위키 lds §10).
+// 🔁 LDS 사본 — 원본 lumpen-admin/src/components/lds/(button.tsx 는 src/components/ui/button.tsx) · lds.css 1.18.0 · 어드민 main d5bc7e0 · 2026-12-06 복사(M-047). 고친 것: 단추 import 경로 · CSS 경로(styles/lds/)뿐 — 모양은 원본에서 고친다.
+// @ds-version 1.15.0 — Lumpen Design System (LDS) 화면 패턴(1.1.0 M-074) · 입력 · 폼(1.2.0 M-078) · 섹션 · 상세 틀 · 목록 줄 옵션(1.10.0 M-088 §14-10) · 폼 묶음 · 글 칸(1.11.0 M-089) · 누르는 줄 · 줄 묶음(1.14.0 데스크 M-178 §14-13). SSOT: lumpen-admin (위키 lds §10).
 // 화면 단위 조합 기준 — 목록 틀 · 상세 틀 · 작업 버튼 줄 · 입력 칸 · 배지.
 // 🔴 복붙 이식 대상: 외부 util import 금지(cn 번들) · 색은 lds.css 시맨틱 토큰만 · 서버 컴포넌트로 쓴다(상태 없음).
 import type { ComponentType, CSSProperties, FormHTMLAttributes, InputHTMLAttributes, ReactNode } from 'react'
@@ -12,10 +12,11 @@ function cn(...inputs: ClassValue[]) {
 }
 
 /** 링크 부품 — 기본은 <a>. Next 앱은 next/link 를 넘긴다(LDS 가 프레임워크에 묶이지 않게). */
-type LinkLike = ComponentType<{ href: string; className?: string; children?: ReactNode; 'aria-current'?: 'page' }>
+type LinkLike = ComponentType<{ href: string; className?: string; children?: ReactNode; 'aria-current'?: 'page' | undefined }>
 
 // ── 배지 ──
-export type BadgeTone = 'neutral' | 'info' | 'positive' | 'warning' | 'danger'
+/** accent = 주 색 연한 바탕 + 주 색 글자 — 다섯 톤에 맞지 않는 앱 고유 상태(게시됨 · 활성 · §13-9) */
+export type BadgeTone = 'neutral' | 'info' | 'positive' | 'warning' | 'danger' | 'accent'
 
 /** color = 데이터 색(증권사 · 계열 대표 색 · §14-12) — 주면 tone 대신 그 색. 화면에서 색을 지어내지 않고 데이터가 가진 색만 넘긴다. */
 export function Badge({ tone = 'neutral', color, title, children }: { tone?: BadgeTone; color?: { bg: string; fg: string }; title?: string; children: ReactNode }) {
@@ -27,11 +28,39 @@ export function Badge({ tone = 'neutral', color, title, children }: { tone?: Bad
 }
 
 // ── 화면 머리(목록) ──
-export function PageHead({ title, description, actions }: { title: string; description?: ReactNode; actions?: ReactNode }) {
+/** back = 제목 위 뒤로 가기(상세 틀 back 과 같은 모양 · 등록 · 편집 화면) · status = 제목 옆 배지(§13-9) */
+export function PageHead({
+  title,
+  description,
+  actions,
+  back,
+  status,
+  linkAs: L = 'a' as unknown as LinkLike,
+}: {
+  title: ReactNode
+  description?: ReactNode
+  actions?: ReactNode
+  back?: { href: string; label: string } | undefined
+  status?: ReactNode
+  linkAs?: LinkLike | undefined
+}) {
   return (
     <header className="lds-page-head">
+      {back ? (
+        <L href={back.href} className="lds-back">
+          <span className="lds-chevron lds-chevron--left" aria-hidden="true" />
+          {back.label}
+        </L>
+      ) : null}
       <div>
-        <h1 className="lds-page-head__title">{title}</h1>
+        {status ? (
+          <div className="lds-page-head__title-row">
+            <h1 className="lds-page-head__title">{title}</h1>
+            {status}
+          </div>
+        ) : (
+          <h1 className="lds-page-head__title">{title}</h1>
+        )}
         {description ? <p className="lds-page-head__desc">{description}</p> : null}
       </div>
       {actions ? <div className="lds-page-head__actions">{actions}</div> : null}
@@ -496,7 +525,7 @@ function TableHead<R>({ columns }: { columns: TableColumn<R>[] }) {
   )
 }
 
-function TableFoot({ total }: { total?: ReactNode[] }) {
+function TableFoot({ total }: { total?: ReactNode[] | undefined }) {
   if (!total) return null
   return (
     <tfoot>
@@ -584,7 +613,7 @@ export function ReportTable<R>({
   columns: TableColumn<R>[]
   rows: R[]
   rowKey: (row: R) => string
-  total?: ReactNode[]
+  total?: ReactNode[] | undefined
   empty?: string
 }) {
   if (rows.length === 0) return <p className="lds-list__empty">{empty}</p>

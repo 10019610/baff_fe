@@ -1,0 +1,46 @@
+/* 🔁 LDS 사본 — 원본 lumpen-admin/src/styles/lds-parts-finance.css · lds.css 1.18.0 · 어드민 main d5bc7e0 · 2026-12-06 복사(M-047). 모양은 원본에서 고친다. */
+/* M-111 finance 묶음 화면용 LDS 모양 — .lds-scope 안에서만 · 시맨틱 토큰만 */
+
+/* 화면 쌓기(PageStack) — 바깥 여백은 AppShell · 여기는 폭과 간격만 */
+.lds-scope .lds-page-stack { margin: 0 auto; width: 100%; min-width: 0; display: flex; flex-direction: column; gap: var(--lds-gap-list); }
+.lds-scope .lds-page-stack--list { max-width: var(--lds-list-max); }
+.lds-scope .lds-page-stack--content { max-width: var(--lds-content-max); }
+
+/* 열 나누기(Columns) — 폰은 한 열(quarter · tiles 는 두 열) */
+
+/* 카드(Card) — 제목 없는 카드 · 안쪽 간격은 카드가 정한다 */
+.lds-scope .lds-card-box { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: var(--lds-section-pad); }
+.lds-scope .lds-card-box--flush { gap: 0; padding: 0; overflow: hidden; }
+
+/* 세로 쌓기(Stack) */
+
+/* 가로 줄(Inline) */
+.lds-scope .lds-inline { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.lds-scope .lds-inline--between { justify-content: space-between; }
+.lds-scope .lds-inline--end { justify-content: flex-end; }
+.lds-scope .lds-inline--align-center { align-items: center; }
+.lds-scope .lds-inline--align-start { align-items: flex-start; }
+
+/* 줄바꿈을 살린 글(PlainText) */
+.lds-scope .lds-plain-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* 그 자리 쪽 넘기기(StatePager) — Pager 모양을 단추에 */
+.lds-scope button.lds-pager__page { border: 0; background: transparent; font: inherit; font-size: var(--lds-size-sub); cursor: pointer; }
+.lds-scope button.lds-pager__page[aria-current="page"] { background: var(--lds-text-strong); color: var(--lds-surface); }
+.lds-scope button.lds-pager__page:disabled { color: var(--lds-text-faint); cursor: default; }
+.lds-scope button.lds-pager__page:focus-visible { outline: 2px solid var(--lds-accent); outline-offset: 2px; }
+
+/* 지울 수 있는 태그(TagChip) */
+.lds-scope .lds-tag-chip {
+  display: inline-flex; align-items: center; gap: 4px; height: 32px; padding: 0 6px 0 12px; border-radius: var(--lds-radius-tab);
+  background: var(--lds-tone-neutral-bg); color: var(--lds-text); font-size: var(--lds-size-sub); font-weight: 600; white-space: nowrap;
+}
+.lds-scope .lds-tag-chip:not(:has(.lds-tag-chip__remove)) { padding-right: 12px; }
+.lds-scope .lds-tag-chip__remove {
+  display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%;
+  background: transparent; color: var(--lds-text-faint); cursor: pointer;
+  transition: background var(--lds-motion-small) var(--lds-ease-out), color var(--lds-motion-small) var(--lds-ease-out);
+}
+@media (hover: hover) { .lds-scope .lds-tag-chip__remove:not(:disabled):hover { background: var(--lds-tone-danger-bg); color: var(--lds-tone-danger-fg); } }
+.lds-scope .lds-tag-chip__remove:disabled { cursor: not-allowed; opacity: 0.5; }
+.lds-scope .lds-tag-chip__remove:focus-visible { outline: 2px solid var(--lds-accent); outline-offset: 1px; }

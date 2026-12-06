@@ -1,4 +1,4 @@
-// 🔁 LDS 사본 — 원본 lumpen-admin/src/components/lds/(button.tsx 는 src/components/ui/button.tsx) · lds.css 1.17.0 · 2026-12-06 복사(M-047). 고친 것: 단추 import 경로 · CSS 경로(styles/lds/). 다른 점은 이 줄 아래 「🔁 사본 차이」에만 적는다.
+// 🔁 LDS 사본 — 원본 lumpen-admin/src/components/lds/(button.tsx 는 src/components/ui/button.tsx) · lds.css 1.18.0 · 어드민 main d5bc7e0 · 2026-12-06 복사(M-047). 고친 것: 단추 import 경로 · CSS 경로(styles/lds/)뿐 — 모양은 원본에서 고친다.
 // @ds-version 1.10.0 — LDS 내용 부품(M-088 · 위키 lds §14-10): 글자 · 링크 · 번호 단계 · 체크 목록 · 이름-값 줄 · 글 다듬기 · 안쪽 상자 · 한 줄 폼.
 // 화면은 부품 + 옵션으로만 짠다(§14-0-b) — 글자 색을 화면에서 칠하지 않고 Text tone 으로 고른다. 서버 컴포넌트로 쓴다(상태 없음).
 // 🔴 복붙 이식 대상: 외부 util import 금지(cn 번들) · 색은 lds.css 시맨틱 토큰만 · 링크는 linkAs 로 받는다.
@@ -274,7 +274,7 @@ export function richTokens(text: string, { links = true, code = true } = {}): Ri
       if (code) push('code', m[1].slice(1, -1))
       else push('text', m[1])
     } else {
-      const url = m[2]
+      const url = m[2] ?? ''
       const tail = url.match(TRAILING)?.[0] ?? ''
       const bare = tail ? url.slice(0, -tail.length) : url
       if (links) push('link', bare)
@@ -299,11 +299,11 @@ function splitLine(line: string): string[] {
   let quoted = false
   let start = 0
   for (let i = 0; i < line.length; i++) {
-    const c = line[i]
+    const c = line[i] ?? ''
     if (QUOTE_OPEN.has(c)) depth++
     else if (QUOTE_CLOSE.has(c)) depth = Math.max(0, depth - 1)
     else if (c === '"') quoted = !quoted
-    const atEnd = SENT_END.test(c) && i > 0 && SENT_BEFORE.test(line[i - 1]) && /\s/.test(line[i + 1] ?? '')
+    const atEnd = SENT_END.test(c) && i > 0 && SENT_BEFORE.test(line[i - 1] ?? '') && /\s/.test(line[i + 1] ?? '')
     if (atEnd && depth === 0 && !quoted) {
       out.push(line.slice(start, i + 1))
       start = i + 1

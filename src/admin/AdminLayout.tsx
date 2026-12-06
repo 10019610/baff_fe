@@ -3,6 +3,12 @@
 import '../styles/lds/lds.css';
 import '../styles/lds/lds-signature.css';
 import '../styles/lds/lds-lumpen.css';
+import '../styles/lds/lds-parts-layout.css';
+import '../styles/lds/lds-parts-ops.css';
+import '../styles/lds/lds-parts-metrics.css';
+import '../styles/lds/lds-parts-reports.css';
+import '../styles/lds/lds-parts-finance.css';
+import '../styles/lds/lds-parts-docs.css';
 
 import { Suspense } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
@@ -44,7 +50,7 @@ export default function AdminLayout() {
     ),
   };
   return (
-    <LumpenScope>
+    <LumpenScope fonts="swap">
       <AppShell viewport brand={brand} groups={groups} current={pathname} title={menuTitle(pathname)} user={shellUser} linkAs={RouterLink}>
         <Suspense fallback={<Skeleton shape="list" />}>
           <Outlet />

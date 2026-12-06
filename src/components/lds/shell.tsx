@@ -1,6 +1,6 @@
 'use client'
-// 🔁 LDS 사본 — 원본 lumpen-admin/src/components/lds/(button.tsx 는 src/components/ui/button.tsx) · lds.css 1.17.0 · 2026-12-06 복사(M-047). 고친 것: 단추 import 경로 · CSS 경로(styles/lds/). 다른 점은 이 줄 아래 「🔁 사본 차이」에만 적는다.
-// @ds-version 1.10.0 — LDS 공통 틀(M-078 · 위키 lds §14-5): 틀(왼쪽 메뉴 · 폰 머리말 · 서랍) · 스테이지 띠 · 알림 · 잠깐 알림.
+// 🔁 LDS 사본 — 원본 lumpen-admin/src/components/lds/(button.tsx 는 src/components/ui/button.tsx) · lds.css 1.18.0 · 어드민 main d5bc7e0 · 2026-12-06 복사(M-047). 고친 것: 단추 import 경로 · CSS 경로(styles/lds/)뿐 — 모양은 원본에서 고친다.
+// @ds-version 1.11.0 — LDS 공통 틀(M-078 · 위키 lds §14-5): 틀(왼쪽 메뉴 · 폰 머리말 · 서랍) · 스테이지 띠 · 알림 · 잠깐 알림.
 // 🔴 복붙 이식 대상: 외부 util import 금지 · 색은 lds.css 시맨틱 토큰만 · 아이콘은 밖에서 넘긴다(아이콘 묶음 전).
 import { useEffect, useId, useState, type ComponentType, type MouseEvent, type ReactNode } from 'react'
 import { clsx } from 'clsx'
@@ -13,8 +13,8 @@ type LinkLike = ComponentType<{
   href: string
   className?: string
   children?: ReactNode
-  'aria-current'?: 'page'
-  onClick?: (e: MouseEvent<HTMLAnchorElement>) => void
+  'aria-current'?: 'page' | undefined
+  onClick?: ((e: MouseEvent<HTMLAnchorElement>) => void) | undefined
 }>
 
 export type NavLeaf = { href: string; label: string; icon?: ReactNode }
@@ -29,7 +29,7 @@ function isCurrent(href: string, current: string): boolean {
 }
 
 // ── 왼쪽 메뉴 ──
-function NavRow({ item, current, linkAs: L, onNavigate }: { item: NavItem; current: string; linkAs: LinkLike; onNavigate?: () => void }) {
+function NavRow({ item, current, linkAs: L, onNavigate }: { item: NavItem; current: string; linkAs: LinkLike; onNavigate?: (() => void) | undefined }) {
   const inside = item.children?.some((c) => isCurrent(c.href, current)) ?? false
   const [open, setOpen] = useState(inside)
   const listId = useId()
@@ -73,9 +73,9 @@ function SideNav({
   brand: ReactNode
   groups: NavGroup[]
   current: string
-  user?: ShellUser
+  user?: ShellUser | undefined
   linkAs: LinkLike
-  onNavigate?: () => void
+  onNavigate?: (() => void) | undefined
 }) {
   return (
     <nav className="lds-nav" aria-label="메뉴">
@@ -117,19 +117,19 @@ export function AppShell({
   title,
   user,
   stage,
-  viewport = false,
   linkAs = 'a' as unknown as LinkLike,
+  viewport = false,
   children,
 }: {
   brand: ReactNode
   groups: NavGroup[]
   current: string
   title: string
-  user?: ShellUser
+  user?: ShellUser | undefined
   stage?: ReactNode
-  /** 🔁 사본 차이(M-047 · 어드민 LDS 올릴 후보): 틀이 화면 전체(높이 100dvh)를 차지하고 본문만 스크롤 — 실제 앱 뿌리 틀로 쓸 때 켠다 */
-  viewport?: boolean
   linkAs?: LinkLike
+  /** 실제 앱 — 화면 높이를 꽉 채우고 본문만 스크롤한다(견본 액자는 끈 채로 부모 높이를 따른다). */
+  viewport?: boolean
   children: ReactNode
 }) {
   const [open, setOpen] = useState(false)

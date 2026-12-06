@@ -1,0 +1,21 @@
+/* 🔁 LDS 사본 — 원본 lumpen-admin/src/styles/lds-parts-layout.css · lds.css 1.18.0 · 어드민 main d5bc7e0 · 2026-12-06 복사(M-047). 모양은 원본에서 고친다. */
+/* M-111 화면 배치 공용 — 쌓기(Stack) · 단(Columns). 묶음 파일들이 같은 이름을 각자 정의해 간격이 뒤엉켜서 한 곳으로 모았다(위키 lds §13-8). */
+.lds-scope .lds-stack { display: flex; flex-direction: column; gap: var(--lds-gap-list); min-width: 0; transition: opacity var(--lds-motion-small) var(--lds-ease-out); }
+.lds-scope .lds-stack--sm { gap: 8px; }
+.lds-scope .lds-stack--md { gap: 12px; }
+.lds-scope .lds-stack--list { gap: var(--lds-gap-list); }
+.lds-scope .lds-stack--detail { gap: var(--lds-gap-detail); }
+.lds-scope .lds-stack--lg { gap: 24px; }
+.lds-scope .lds-stack--busy { opacity: 0.55; }
+.lds-scope .lds-stack > .lds-subsection:first-child { padding-top: 0; margin-top: 0; border-top: 0; }
+
+.lds-scope .lds-columns { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--lds-gap-list); }
+.lds-scope .lds-columns > * { min-width: 0; }
+.lds-scope .lds-columns--top { align-items: start; }
+.lds-scope .lds-columns--quarter, .lds-scope .lds-columns--tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (min-width: 768px) { .lds-scope .lds-columns--thirds { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; } }
+@media (min-width: 1024px) {
+  .lds-scope .lds-columns--half { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lds-scope .lds-columns--wide-narrow, .lds-scope .lds-columns--main-side { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+  .lds-scope .lds-columns--quarter, .lds-scope .lds-columns--tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--lds-gap-list); }
+}

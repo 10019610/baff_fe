@@ -1,5 +1,5 @@
 'use client'
-// 🔁 LDS 사본 — 원본 lumpen-admin/src/components/lds/(button.tsx 는 src/components/ui/button.tsx) · lds.css 1.17.0 · 2026-12-06 복사(M-047). 고친 것: 단추 import 경로 · CSS 경로(styles/lds/). 다른 점은 이 줄 아래 「🔁 사본 차이」에만 적는다.
+// 🔁 LDS 사본 — 원본 lumpen-admin/src/components/lds/(button.tsx 는 src/components/ui/button.tsx) · lds.css 1.18.0 · 어드민 main d5bc7e0 · 2026-12-06 복사(M-047). 고친 것: 단추 import 경로 · CSS 경로(styles/lds/)뿐 — 모양은 원본에서 고친다.
 // @ds-version 1.14.0 — LDS 차트(M-078 · 위키 lds §14-8): 숫자 칸 · 막대 · 선 · 나눔 막대(원 그래프 대신) + 표로 보기. 막대 음수 · 고르기(1.14.0 §14-13).
 // 🔴 복붙 이식 대상: 외부 묶음 import 금지(차트 묶음 없이 SVG 로 그린다) · 색은 lds.css 토큰(--lds-chart-*)만.
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
@@ -74,7 +74,7 @@ function useWidth<T extends HTMLElement>() {
   const [width, setWidth] = useState(0)
   useEffect(() => {
     if (!node) return
-    const ro = new ResizeObserver(([entry]) => setWidth(Math.floor(entry.contentRect.width)))
+    const ro = new ResizeObserver(([entry]) => { if (entry) setWidth(Math.floor(entry.contentRect.width)) })
     ro.observe(node)
     return () => ro.disconnect()
   }, [node])
@@ -238,7 +238,7 @@ export function BarChart({
   const values = data.map((d) => d.value)
   const low = Math.min(0, ...values)
   const ticks = low < 0 ? niceRange(low, Math.max(0, ...values)) : niceTicks(Math.max(0, ...values))
-  const bottom = ticks[0]
+  const bottom = ticks[0] ?? 0
   const top = ticks[ticks.length - 1] || 1
   const plotH = height - AXIS_BOTTOM - PAD_TOP
   const scale = (v: number) => PAD_TOP + plotH - ((v - bottom) / (top - bottom || 1)) * plotH
@@ -348,12 +348,12 @@ export function LineChart({
   const shown = series.slice(0, SERIES_MAX)
   const all = [...shown.flatMap((s) => s.values.filter((v): v is number => v !== null)), ...(refLine ? [refLine.value] : [])]
   const ticks = baseline === 'auto' && all.length > 0 ? niceRange(Math.min(...all), Math.max(...all)) : niceTicks(Math.max(0, ...all))
-  const bottom = ticks[0]
+  const bottom = ticks[0] ?? 0
   const top = ticks[ticks.length - 1] || 1
   const plotH = height - AXIS_BOTTOM - PAD_TOP
   const scale = (v: number) => PAD_TOP + plotH - ((v - bottom) / (top - bottom || 1)) * plotH
   const lastY = shown.map((s) => scale(s.values[s.values.length - 1] ?? 0)).sort((a, b) => a - b)
-  const endLabels = shown.length >= 2 && shown.length <= 4 && lastY.every((y, i) => i === 0 || y - lastY[i - 1] >= END_LABEL_GAP)
+  const endLabels = shown.length >= 2 && shown.length <= 4 && lastY.every((y, i) => i === 0 || y - (lastY[i - 1] ?? 0) >= END_LABEL_GAP)
   const right = width - (endLabels ? END_LABEL_W : 8)
   const step = x.length > 1 ? (right - AXIS_LEFT) / (x.length - 1) : 0
   const px = (i: number) => AXIS_LEFT + step * i
@@ -412,7 +412,7 @@ export function LineChart({
 /** 빈 칸을 건너 이은 점선 — 앞 값 있는 칸 → 다음 값 있는 칸 */
 function gapLines(values: (number | null)[]): [number, number][] {
   const filled = values.flatMap((v, i) => (v === null ? [] : [i]))
-  return filled.flatMap((i, k) => (k > 0 && i - filled[k - 1] > 1 ? [[filled[k - 1], i] as [number, number]] : []))
+  return filled.flatMap((i, k) => { const prev = filled[k - 1]; return k > 0 && prev !== undefined && i - prev > 1 ? [[prev, i] as [number, number]] : [] })
 }
 
 function LinePath({

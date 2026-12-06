@@ -1,10 +1,10 @@
-// 🔁 LDS 사본 — 원본 lumpen-admin/src/components/lds/(button.tsx 는 src/components/ui/button.tsx) · lds.css 1.17.0 · 2026-12-06 복사(M-047). 고친 것: 단추 import 경로 · CSS 경로(styles/lds/). 다른 점은 이 줄 아래 「🔁 사본 차이」에만 적는다.
+// 🔁 LDS 사본 — 원본 lumpen-admin/src/components/lds/(button.tsx 는 src/components/ui/button.tsx) · lds.css 1.18.0 · 어드민 main d5bc7e0 · 2026-12-06 복사(M-047). 고친 것: 단추 import 경로 · CSS 경로(styles/lds/)뿐 — 모양은 원본에서 고친다.
 // @vitest-environment jsdom
 import { describe, it, expect, afterEach } from "vitest";
 import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
 
-import { ActionBar, Badge, DetailFrame, DetailSection, Field, LineGroup, ListFrame, ListRow, ListTabs, MarkBar } from "./patterns";
+import { ActionBar, Badge, DetailFrame, PageHead, DetailSection, Field, LineGroup, ListFrame, ListRow, ListTabs, MarkBar } from "./patterns";
 
 afterEach(cleanup);
 
@@ -200,5 +200,27 @@ describe("ListRow dense (§14-14 · M-104)", () => {
   it("주지 않으면 예전 그대로", () => {
     const { container } = render(<ListRow href="/s/1" title="삼성전자" />);
     expect(container.querySelector(".lds-row--dense")).toBeNull();
+  });
+});
+
+describe("§13-9 다른 앱 사본 옵션 — Badge accent · PageHead back · status", () => {
+  it("Badge tone=accent 는 주 색 배지 클래스", () => {
+    render(<Badge tone="accent">게시됨</Badge>);
+    expect(screen.getByText("게시됨")).toHaveClass("lds-badge", "lds-badge--accent");
+  });
+  it("PageHead back = 제목 위 뒤로 가기 링크 · status = 제목 옆 · title 은 노드도 받는다", () => {
+    const { container } = render(<PageHead back={{ href: "/places", label: "장소 목록" }} title={<>장소 편집</>} status={<Badge tone="accent">게시됨</Badge>} />);
+    const back = screen.getByRole("link", { name: "장소 목록" });
+    expect(back).toHaveAttribute("href", "/places");
+    expect(back).toHaveClass("lds-back");
+    const row = container.querySelector(".lds-page-head__title-row")!;
+    expect(within(row as HTMLElement).getByRole("heading", { level: 1 })).toHaveTextContent("장소 편집");
+    expect(within(row as HTMLElement).getByText("게시됨")).toBeInTheDocument();
+  });
+  it("PageHead 옵션을 안 주면 예전 모양(뒤로 가기 · 제목 줄 없음)", () => {
+    const { container } = render(<PageHead title="장소" />);
+    expect(container.querySelector(".lds-back")).toBeNull();
+    expect(container.querySelector(".lds-page-head__title-row")).toBeNull();
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("장소");
   });
 });

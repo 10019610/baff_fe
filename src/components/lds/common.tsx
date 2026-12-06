@@ -1,4 +1,4 @@
-// 🔁 LDS 사본 — 원본 lumpen-admin/src/components/lds/(button.tsx 는 src/components/ui/button.tsx) · lds.css 1.17.0 · 2026-12-06 복사(M-047). 고친 것: 단추 import 경로 · CSS 경로(styles/lds/). 다른 점은 이 줄 아래 「🔁 사본 차이」에만 적는다.
+// 🔁 LDS 사본 — 원본 lumpen-admin/src/components/lds/(button.tsx 는 src/components/ui/button.tsx) · lds.css 1.18.0 · 어드민 main d5bc7e0 · 2026-12-06 복사(M-047). 고친 것: 단추 import 경로 · CSS 경로(styles/lds/)뿐 — 모양은 원본에서 고친다.
 // @ds-version 1.9.0 — LDS 공통 부품(M-087 · 위키 lds §14-9): 빈 화면 · 로딩 뼈대 · 검색칸 · 거르기 칩 · 활동 기록 · 로그인 틀.
 // 다른 웹 프로젝트 세 곳 이상이 쓰는데 LDS 에 없던 것. 서버 컴포넌트로 쓴다(상태 없음 · 주소가 상태).
 // 🔴 복붙 이식 대상: 외부 util import 금지(cn 번들) · 색은 lds.css 시맨틱 토큰만 · 링크는 linkAs 로 받는다.
@@ -12,7 +12,7 @@ function cn(...inputs: ClassValue[]) {
   return clsx(inputs)
 }
 
-type LinkLike = ComponentType<{ href: string; className?: string; children?: ReactNode; 'aria-current'?: 'page' | 'true' }>
+type LinkLike = ComponentType<{ href: string; className?: string; children?: ReactNode; 'aria-current'?: 'page' | 'true' | undefined }>
 const A = 'a' as unknown as LinkLike
 
 // ── 빈 화면 ──
@@ -270,11 +270,13 @@ export function Timeline({ items, now, empty = '아직 기록이 없어요' }: {
 
 // ── 로그인 틀 ──
 /** 회색 바탕 가운데 카드 · 앱 이름(제목 글꼴) + 한 줄 · 실패는 칸 위 알림 한 줄. 칸 · 버튼은 children(폼은 부르는 쪽이 만든다). */
-export function LoginFrame({ appName, tagline, error, children }: { appName: string; tagline?: string; error?: ReactNode; children: ReactNode }) {
+/** mark = 앱 로고 그림(선택 · 제목 위) */
+export function LoginFrame({ appName, tagline, error, mark, children }: { appName: string; tagline?: string; error?: ReactNode; mark?: ReactNode; children: ReactNode }) {
   return (
     <main className="lds-login">
       <div className="lds-login__card">
         <header className="lds-login__head">
+          {mark}
           <h1 className="lds-login__app">{appName}</h1>
           {tagline ? <p className="lds-login__tagline">{tagline}</p> : null}
         </header>
