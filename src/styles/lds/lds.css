@@ -1,5 +1,5 @@
-/* 🔁 LDS 사본 — 원본 lumpen-admin/src/styles/lds.css · lds.css 1.18.0 · 어드민 main d5bc7e0 · 2026-12-06 복사(M-047). 모양은 원본에서 고친다. */
-/* @ds-version 1.18.0 — Lumpen Design System (LDS). SSOT: lumpen-admin. Button 1.0.0 · 화면 패턴 1.1.0(M-074) · 입력 · 폼 · 표 1.2.0(M-078) · 공통 부품 9종 1.9.0(M-087) · QA 화면용 부품 · 옵션 1.10.0(M-088) · 데스크 장부용 1.14.0(M-178 §14-13) · 데스크 분석 · 입력 · 목적용 1.15.0(M-103 §14-14) · 작은 고르기 · 조밀한 줄 1.16.0(M-104 §14-14) · 문서 글 1.17.0(M-106 §14-15) · 어드민 전체 · 다른 앱 사본 옵션 1.18.0(M-111 §13-8 · §13-9) */
+/* 🔁 LDS 사본 — 원본 lumpen-admin/src/styles/lds.css · lds.css 1.19.0 · 어드민 main 70e58f9 · 2026-12-06 복사(M-047). 모양은 원본에서 고친다. */
+/* @ds-version 1.19.0 — Lumpen Design System (LDS). SSOT: lumpen-admin. Button 1.0.0 · 화면 패턴 1.1.0(M-074) · 입력 · 폼 · 표 1.2.0(M-078) · 공통 부품 9종 1.9.0(M-087) · QA 화면용 부품 · 옵션 1.10.0(M-088) · 데스크 장부용 1.14.0(M-178 §14-13) · 데스크 분석 · 입력 · 목적용 1.15.0(M-103 §14-14) · 작은 고르기 · 조밀한 줄 1.16.0(M-104 §14-14) · 문서 글 1.17.0(M-106 §14-15) · 어드민 전체 · 다른 앱 사본 옵션 1.18.0(M-111 §13-8 · §13-9) · 앱 어드민 요청 부품 1.19.0(§13-9) */
 :root {
   /* 팔레트 — TDS 원본 (룸펜화 시 여기부터 교체) */
   --lds-blue-500: #3182f6;  --lds-blue-600: #2272eb;  --lds-blue-50: #e8f3ff;
@@ -1290,3 +1290,103 @@ button.lds-fchip:focus-visible { outline: 2px solid var(--lds-accent); outline-o
 .lds-prose :where(th, td) { padding: 6px 4px; vertical-align: top; border-bottom: 1px solid var(--lds-line); }
 .lds-prose th { font-weight: 700; color: var(--lds-text-strong); border-bottom-color: var(--lds-line-strong); }
 .lds-prose :where(th, td):first-child { white-space: nowrap; }
+
+/* ── 앱 어드민 요청 부품 1.19.0(§13-9 · 나만그래 · 체인지업) ── */
+/* 숫자 · 시각 칸 — 위아래 단추는 숨긴다(단위와 겹침 · 화살표 키는 그대로) */
+.lds-input--number { -moz-appearance: textfield; appearance: textfield; }
+.lds-input--number::-webkit-inner-spin-button, .lds-input--number::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.lds-amount--bare .lds-input { padding-right: 16px; }
+.lds-input--time { font-variant-numeric: tabular-nums; }
+/* 고르기 항목 막기 */
+.lds-segmented input:disabled + span { opacity: 0.4; cursor: not-allowed; }
+/* 표 — 누르는 줄 · 줄 톤 · 펼침 줄 · 두 줄 머리 · 작업 칸 */
+.lds-table tbody tr.lds-table__row--action { cursor: pointer; }
+.lds-table tbody tr.lds-table__row--action:focus-visible { outline: 2px solid var(--lds-accent); outline-offset: -2px; }
+@media (hover: hover) { .lds-table tbody tr.lds-table__row--action:hover td { background: var(--lds-surface-subtle); } }
+.lds-table tr.lds-table__row--accent td { background: var(--lds-accent-soft); }
+.lds-table tr.lds-table__row--warning td { background: var(--lds-tone-warning-bg); }
+.lds-table tr.lds-table__row--danger td { background: var(--lds-tone-danger-bg); }
+.lds-table tr.lds-table__detail td { border-top: 0; padding-top: 0; white-space: normal; position: static; box-shadow: none; }
+.lds-table__detail-body { position: sticky; left: 0; max-width: 640px; font-size: var(--lds-size-sub); line-height: 1.5; color: var(--lds-text-sub); }
+.lds-table--grouped th { top: auto; }
+.lds-table__group-row th { text-align: center; border-bottom: 1px solid var(--lds-line); }
+.lds-table__group-row th:first-child, .lds-table__group-row th:last-child { border-radius: 0; }
+.lds-table__group-row td, .lds-table--report .lds-table__group-row td:first-child { padding: 0; border-top: 0; background: var(--lds-surface-subtle); }
+.lds-table thead tr + tr th { border-radius: 0; }
+.lds-table__link--button { display: inline; padding: 0; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
+.lds-table__link--button:focus-visible { outline: 2px solid var(--lds-accent); outline-offset: 2px; }
+.lds-table__actions { position: relative; z-index: 1; width: 1%; white-space: nowrap; text-align: right; } /* 줄 링크(::after) 위에 떠서 따로 눌린다 */
+.lds-row-tone--accent { background: var(--lds-accent-soft); }
+.lds-row-tone--warning { background: var(--lds-tone-warning-bg); }
+.lds-row-tone--danger { background: var(--lds-tone-danger-bg); }
+.lds-row-detail { padding: 0 20px 12px; font-size: var(--lds-size-sub); line-height: 1.5; color: var(--lds-text-sub); }
+/* 히트맵 칸 — 주 색 옅은 바탕 → 주 색 다섯 단계 · 마지막 단계만 흰 글자 */
+.lds-heat { display: block; margin: -8px -10px; padding: 8px 10px; border-radius: 6px; font-variant-numeric: tabular-nums; color: var(--lds-text-strong); }
+.lds-heat--none { color: var(--lds-text-faint); }
+.lds-heat--0 { background: var(--lds-accent-soft); }
+.lds-heat--1 { background: color-mix(in srgb, var(--lds-accent) 20%, var(--lds-accent-soft)); }
+.lds-heat--2 { background: color-mix(in srgb, var(--lds-accent) 40%, var(--lds-accent-soft)); }
+.lds-heat--3 { background: color-mix(in srgb, var(--lds-accent) 60%, var(--lds-accent-soft)); }
+.lds-heat--4 { background: var(--lds-accent); color: var(--lds-button-primary-fg); font-weight: 600; }
+/* 넓은 모달 — 폰은 지금처럼 아래 시트 전체 폭 */
+@media (min-width: 640px) { .lds-modal__panel--wide { max-width: 720px; } }
+/* 슬라이더 — 진짜 range 칸 · 채운 쪽 주 색 */
+.lds-slider { display: flex; flex-direction: column; gap: 10px; }
+.lds-slider__head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.lds-slider__label { font-size: var(--lds-size-sub); font-weight: 600; color: var(--lds-text-sub); }
+.lds-slider__value { font-size: 16px; font-weight: 700; color: var(--lds-text-strong); font-variant-numeric: tabular-nums; }
+.lds-slider__input {
+  -webkit-appearance: none; appearance: none; width: 100%; height: 24px; margin: 0; background: transparent; cursor: pointer;
+}
+.lds-slider__input::-webkit-slider-runnable-track { height: 6px; border-radius: 999px; background: linear-gradient(to right, var(--lds-accent) var(--lds-slider-fill, 0%), var(--lds-line) var(--lds-slider-fill, 0%)); }
+.lds-slider__input::-moz-range-track { height: 6px; border-radius: 999px; background: var(--lds-line); }
+.lds-slider__input::-moz-range-progress { height: 6px; border-radius: 999px; background: var(--lds-accent); }
+.lds-slider__input::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; margin-top: -9px; border-radius: 50%; background: var(--lds-surface); border: 2px solid var(--lds-accent); box-shadow: 0 1px 3px var(--lds-line-strong); }
+.lds-slider__input::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: var(--lds-surface); border: 2px solid var(--lds-accent); }
+.lds-slider__input:focus-visible { outline: none; }
+.lds-slider__input:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px var(--lds-accent-soft); }
+.lds-slider__input:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px var(--lds-accent-soft); }
+.lds-slider--disabled { opacity: 0.5; }
+.lds-slider--disabled .lds-slider__input { cursor: not-allowed; }
+/* 사진 칸 */
+.lds-thumb { display: inline-grid; place-items: center; flex-shrink: 0; overflow: hidden; border-radius: 10px; background: var(--lds-surface-subtle); border: 1px solid var(--lds-line); color: var(--lds-text-faint); }
+.lds-thumb--sm { width: 48px; height: 48px; border-radius: 8px; }
+.lds-thumb--md { width: 80px; height: 80px; }
+.lds-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+/* 폰 화면 축소 미리보기 */
+.lds-device { margin: 0; flex-shrink: 0; width: calc(var(--lds-device-w) + 16px); height: calc(var(--lds-device-h) + 16px); padding: 8px; border-radius: 28px; background: var(--lds-text-strong); box-shadow: var(--lds-card-shadow); }
+.lds-device__screen { transform-origin: top left; overflow: hidden; border-radius: 40px; background: var(--lds-surface); pointer-events: none; user-select: none; }
+.lds-device__slot { position: relative; }
+.lds-device__slot--highlight { outline: 4px solid var(--lds-accent); outline-offset: -4px; border-radius: 8px; }
+.lds-device__slot-label { position: absolute; top: 8px; right: 8px; z-index: 1; padding: 4px 10px; border-radius: 999px; background: var(--lds-accent); color: var(--lds-button-primary-fg); font-size: 22px; font-weight: 700; }
+/* 프로필 동그라미 */
+.lds-avatar { display: inline-grid; place-items: center; flex-shrink: 0; overflow: hidden; border-radius: 50%; background: var(--lds-accent-soft); color: var(--lds-accent); font-weight: 700; }
+.lds-avatar--sm { width: 28px; height: 28px; font-size: 12px; }
+.lds-avatar--md { width: 36px; height: 36px; font-size: 14px; }
+.lds-avatar--lg { width: 48px; height: 48px; font-size: 18px; }
+.lds-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+/* 점 줄 */
+.lds-dots { display: flex; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.lds-dots--labels { gap: 10px; }
+.lds-dots__item { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.lds-dots__dot { width: 10px; height: 10px; border-radius: 50%; background: var(--lds-line-strong); }
+.lds-dots__dot--on { background: var(--lds-accent); }
+.lds-dots__label { font-size: 11px; color: var(--lds-text-faint); }
+/* 도는 아이콘 — 「동작 줄이기」면 느리게(버튼 로딩 빙글이와 같은 규칙) */
+.lds-icon--spin { animation: lds-btn-spin 0.8s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .lds-icon--spin { animation-duration: 1.4s; } }
+/* 차트 — 세로 표시선 · 점선 계열 · 가로 막대 · 기간 막대 */
+.lds-chart__marker line { stroke: var(--lds-text-faint); stroke-width: 1; stroke-dasharray: 3 3; }
+.lds-chart__marker text { font-size: 11px; fill: var(--lds-text-sub); }
+.lds-chart__line--dashed { stroke-dasharray: 6 4; }
+.lds-chart__swatch--dashed { height: 0; border-top: 2px dashed; border-radius: 0; }
+.lds-hbar { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.lds-hbar__row { display: grid; grid-template-columns: minmax(72px, max-content) minmax(0, 1fr) auto; align-items: center; gap: 12px; font-size: 14px; color: var(--lds-text); }
+.lds-hbar__label { word-break: keep-all; }
+.lds-hbar__track { height: 20px; border-radius: 4px; background: var(--lds-surface-subtle); overflow: hidden; }
+.lds-hbar__fill { display: block; height: 100%; border-radius: 0 4px 4px 0; }
+.lds-hbar__value { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; font-weight: 600; color: var(--lds-text-strong); }
+.lds-hbar__share { font-weight: 500; color: var(--lds-text-faint); }
+.lds-gantt__label { font-size: 13px; fill: var(--lds-text); }
+.lds-gantt__today line { stroke: var(--lds-accent); stroke-width: 1.5; }
+.lds-gantt__today text { font-size: 11px; font-weight: 700; fill: var(--lds-accent); }

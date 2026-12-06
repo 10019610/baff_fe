@@ -1,4 +1,4 @@
-// 🔁 LDS 사본 — 원본 lumpen-admin/src/components/lds/(button.tsx 는 src/components/ui/button.tsx) · lds.css 1.18.0 · 어드민 main d5bc7e0 · 2026-12-06 복사(M-047). 고친 것: 단추 import 경로 · CSS 경로(styles/lds/)뿐 — 모양은 원본에서 고친다.
+// 🔁 LDS 사본 — 원본 lumpen-admin/src/components/lds/(button.tsx 는 src/components/ui/button.tsx) · lds.css 1.19.0 · 어드민 main 70e58f9 · 2026-12-06 복사(M-047). 고친 것: 단추 import 경로 · CSS 경로(styles/lds/)뿐 — 모양은 원본에서 고친다.
 // @vitest-environment jsdom
 // M-078 차트(위키 lds §14-8) — 숫자 모양 · 눈금 · 기타 묶기 · 표로 보기 · 숫자 칸 방향.
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";

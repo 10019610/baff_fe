@@ -1,5 +1,5 @@
 'use client'
-// 🔁 LDS 사본 — 원본 lumpen-admin/src/components/lds/(button.tsx 는 src/components/ui/button.tsx) · lds.css 1.18.0 · 어드민 main d5bc7e0 · 2026-12-06 복사(M-047). 고친 것: 단추 import 경로 · CSS 경로(styles/lds/)뿐 — 모양은 원본에서 고친다.
+// 🔁 LDS 사본 — 원본 lumpen-admin/src/components/lds/(button.tsx 는 src/components/ui/button.tsx) · lds.css 1.19.0 · 어드민 main 70e58f9 · 2026-12-06 복사(M-047). 고친 것: 단추 import 경로 · CSS 경로(styles/lds/)뿐 — 모양은 원본에서 고친다.
 // @ds-version 1.11.0 — LDS 공통 틀(M-078 · 위키 lds §14-5): 틀(왼쪽 메뉴 · 폰 머리말 · 서랍) · 스테이지 띠 · 알림 · 잠깐 알림.
 // 🔴 복붙 이식 대상: 외부 util import 금지 · 색은 lds.css 시맨틱 토큰만 · 아이콘은 밖에서 넘긴다(아이콘 묶음 전).
 import { useEffect, useId, useState, type ComponentType, type MouseEvent, type ReactNode } from 'react'

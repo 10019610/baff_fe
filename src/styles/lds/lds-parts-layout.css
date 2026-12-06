@@ -1,4 +1,4 @@
-/* 🔁 LDS 사본 — 원본 lumpen-admin/src/styles/lds-parts-layout.css · lds.css 1.18.0 · 어드민 main d5bc7e0 · 2026-12-06 복사(M-047). 모양은 원본에서 고친다. */
+/* 🔁 LDS 사본 — 원본 lumpen-admin/src/styles/lds-parts-layout.css · lds.css 1.19.0 · 어드민 main 70e58f9 · 2026-12-06 복사(M-047). 모양은 원본에서 고친다. */
 /* M-111 화면 배치 공용 — 쌓기(Stack) · 단(Columns). 묶음 파일들이 같은 이름을 각자 정의해 간격이 뒤엉켜서 한 곳으로 모았다(위키 lds §13-8). */
 .lds-scope .lds-stack { display: flex; flex-direction: column; gap: var(--lds-gap-list); min-width: 0; transition: opacity var(--lds-motion-small) var(--lds-ease-out); }
 .lds-scope .lds-stack--sm { gap: 8px; }

@@ -1,5 +1,5 @@
 'use client'
-// 🔁 LDS 사본 — 원본 lumpen-admin/src/components/lds/(button.tsx 는 src/components/ui/button.tsx) · lds.css 1.18.0 · 어드민 main d5bc7e0 · 2026-12-06 복사(M-047). 고친 것: 단추 import 경로 · CSS 경로(styles/lds/)뿐 — 모양은 원본에서 고친다.
+// 🔁 LDS 사본 — 원본 lumpen-admin/src/components/lds/(button.tsx 는 src/components/ui/button.tsx) · lds.css 1.19.0 · 어드민 main 70e58f9 · 2026-12-06 복사(M-047). 고친 것: 단추 import 경로 · CSS 경로(styles/lds/)뿐 — 모양은 원본에서 고친다.
 // @ds-version 1.14.0 — LDS 고르기 창(M-078 · 위키 lds §14-4): 드롭다운 · 달력. 달력 제어형 · 마지막 날(1.14.0 §14-13).
 // 브라우저 기본 고르기 창(<select> 목록 · <input type="date"> 달력)은 기기마다 모양이 달라 LDS 가 그린다.
 // 넓은 화면 = 칸 아래 카드 · 폰 = 아래에서 올라오는 시트(CSS 가 화면 폭으로 고른다). 폼 제출은 숨은 칸(name).

@@ -7,8 +7,8 @@ import { EmptyState, Skeleton } from '../lds/common';
 import { ConfirmDialog } from '../lds/overlay';
 import {
   Badge,
+  ListTable,
   PageHead,
-  ReportTable,
   type BadgeTone,
   type TableColumn,
 } from '../lds/patterns';
@@ -151,37 +151,34 @@ const AdminReviewManagement = () => {
       faint: true,
       cell: (r) => formatDate(r.regDateTime),
     },
-    {
-      key: 'actions',
-      label: '관리',
-      cell: (r) => (
-        <Inline>
-          <Button
-            color="light"
-            variant="weak"
-            size="small"
-            disabled={visibilityMutation.isPending}
-            onClick={() =>
-              visibilityMutation.mutate({
-                id: r.reviewId,
-                isPublic: !r.isPublic,
-              })
-            }
-          >
-            {r.isPublic ? '숨기기' : '공개하기'}
-          </Button>
-          <Button
-            color="danger"
-            variant="text"
-            size="small"
-            onClick={() => askDelete(r)}
-          >
-            지우기
-          </Button>
-        </Inline>
-      ),
-    },
   ];
+
+  const rowActions = (r: AdminReviewListItem) => (
+    <Inline>
+      <Button
+        color="light"
+        variant="weak"
+        size="small"
+        disabled={visibilityMutation.isPending}
+        onClick={() =>
+          visibilityMutation.mutate({
+            id: r.reviewId,
+            isPublic: !r.isPublic,
+          })
+        }
+      >
+        {r.isPublic ? '숨기기' : '공개하기'}
+      </Button>
+      <Button
+        color="danger"
+        variant="text"
+        size="small"
+        onClick={() => askDelete(r)}
+      >
+        지우기
+      </Button>
+    </Inline>
+  );
 
   const filtered = searchTerm !== '';
 
@@ -217,11 +214,20 @@ const AdminReviewManagement = () => {
   else
     body = (
       <Card padding="none">
-        <ReportTable
+        <ListTable
           caption="후기 목록"
           columns={columns}
           rows={reviewList}
           rowKey={(r) => String(r.reviewId)}
+          rowActions={rowActions}
+          narrow={(r) => ({
+            title: r.title,
+            meta: [
+              r.authorNickname,
+              r.isPublic ? '공개' : '비공개',
+              formatDate(r.regDateTime),
+            ].join(' · '),
+          })}
         />
       </Card>
     );

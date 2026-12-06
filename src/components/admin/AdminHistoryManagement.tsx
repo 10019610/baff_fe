@@ -1,31 +1,17 @@
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-} from '../ui/card.tsx';
-import { Button } from '../ui/button.tsx';
-import { Badge } from '../ui/badge.tsx';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '../ui/table.tsx';
-import {
-  History,
-  Scale,
-  Coins,
-  ArrowRightLeft,
-  Calendar,
-  ChevronLeft,
-  ChevronRight,
-  LogIn,
-  Activity,
-} from 'lucide-react';
+// M-047 활동 내역 — LDS 부품으로 옮김(밑줄 탭 · 보고서형 표 · 쪽 넘기기). 부르는 API · 쿼리 키 · 쪽 크기는 옛 화면 그대로.
+// 고른 하위 탭은 주소 값 ?tab= 으로 남긴다(새로고침 · 뒤로 가기가 탭을 지킨다).
+import { useState, type ReactNode } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useSearchParams } from 'react-router-dom';
+
+import { Skeleton } from '../lds/common';
+import { Text } from '../lds/content';
+import { ButtonPager } from '../lds/parts-docs';
+import { PageColumn, VStack } from '../lds/parts-metrics';
+import { TableCard } from '../lds/parts-reports';
+import { Badge, ReportTable, type TableColumn } from '../lds/patterns';
+import { Notice } from '../lds/shell';
+import { Tabs } from '../lds/tabs';
 import { adminApi } from '../../services/api/admin.api.ts';
 import type {
   LoginHistoryItem,
@@ -34,39 +20,120 @@ import type {
   RewardHistoryItem,
   AttendanceHistoryItem,
   ActivityItem,
+  AdminRewardExchange,
 } from '../../types/Admin.api.type.ts';
-import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
 import { formatDate } from '../../utils/DateUtil.ts';
 
 type HistorySubTab =
-  | 'activity'
-  | 'login'
-  | 'weight'
-  | 'reward'
-  | 'exchange'
-  | 'attendance';
-
-const SUB_TABS: {
-  key: HistorySubTab;
-  label: string;
-  icon: React.ElementType;
-}[] = [
-  { key: 'activity', label: '활동기록', icon: Activity },
-  { key: 'login', label: '로그인 내역', icon: LogIn },
-  { key: 'weight', label: '체중 기록', icon: Scale },
-  { key: 'reward', label: '리워드 적립', icon: Coins },
-  { key: 'exchange', label: '환전 내역', icon: ArrowRightLeft },
-  { key: 'attendance', label: '출석 내역', icon: Calendar },
-];
+  'activity' | 'login' | 'weight' | 'reward' | 'exchange' | 'attendance';
 
 const PAGE_SIZE = 20;
+const ACTIVITY_PAGE_SIZE = 50;
+
+/* ─────────────────────────────── 공통 표 카드 ─────────────────────────────── */
+
+type Paged<R> =
+  { content?: R[]; totalElements?: number; totalPages?: number } | undefined;
+
+/** 제목 · 총 건수 → 표 → 쪽 넘기기. 불러오는 중이면 뼈대 · 실패면 알림. */
+function HistoryTable<R>({
+  title,
+  summary,
+  columns,
+  rowKey,
+  data,
+  isLoading,
+  isError,
+  page,
+  pageSize,
+  onPage,
+  empty,
+}: {
+  title: string;
+  summary?: ReactNode;
+  columns: TableColumn<R>[];
+  rowKey: (row: R, index: number) => string;
+  data: Paged<R>;
+  isLoading: boolean;
+  isError: boolean;
+  page: number;
+  pageSize: number;
+  onPage: (page: number) => void;
+  empty: string;
+}) {
+  const list = data?.content ?? [];
+  const totalElements = data?.totalElements ?? 0;
+  const totalPages = data?.totalPages ?? 0;
+  const keyed = list.map((row, index) => ({ row, key: rowKey(row, index) }));
+  const keyedColumns = columns.map((c) => ({
+    ...c,
+    cell: (k: { row: R }) => c.cell(k.row),
+  }));
+
+  return (
+    <VStack>
+      <TableCard
+        title={title}
+        actions={
+          <Text tone="sub" size="sub">
+            {summary ?? `총 ${totalElements}건`}
+          </Text>
+        }
+      >
+        {isLoading ? (
+          <Skeleton shape="table" />
+        ) : isError ? (
+          <Notice tone="danger" title="불러오지 못했어요">
+            잠시 뒤 다시 열어 주세요.
+          </Notice>
+        ) : (
+          <ReportTable
+            caption={title}
+            columns={keyedColumns}
+            rows={keyed}
+            rowKey={(k) => k.key}
+            empty={empty}
+          />
+        )}
+      </TableCard>
+      {!isLoading && !isError && totalPages > 1 ? (
+        <ButtonPager
+          page={page + 1}
+          pageSize={pageSize}
+          total={totalElements}
+          onPage={(p) => onPage(p - 1)}
+        />
+      ) : null}
+    </VStack>
+  );
+}
+
+/** 사용자 칸 — 닉네임 + 흐린 #번호 */
+const UserCell = ({
+  nickname,
+  userId,
+}: {
+  nickname: string;
+  userId: number | null;
+}) => (
+  <>
+    {nickname}
+    {userId != null ? (
+      <Text as="span" tone="faint" size="meta">
+        {' '}
+        #{userId}
+      </Text>
+    ) : null}
+  </>
+);
+
+const statusTone = (status: string) =>
+  status === 'SUCCESS' ? 'positive' : 'neutral';
 
 /* ─────────────────────────────── 서브탭: 로그인 내역 ─────────────────────────────── */
 
 const LoginHistorySubTab = () => {
   const [page, setPage] = useState<number>(0);
-
   const { data, isLoading, isError } = useQuery<PageResponse<LoginHistoryItem>>(
     {
       queryKey: ['admin-login-histories', page],
@@ -76,109 +143,32 @@ const LoginHistorySubTab = () => {
           .then((res) => res.data),
     }
   );
-
-  const list = data?.content ?? [];
-  const totalElements = data?.totalElements ?? 0;
-  const totalPages = data?.totalPages ?? 0;
-
-  const tableHeader = [
-    { id: 1, name: '사용자' },
-    { id: 2, name: 'UserAgent' },
-    { id: 3, name: '로그인 일시' },
+  const columns: TableColumn<LoginHistoryItem>[] = [
+    {
+      key: 'user',
+      label: '사용자',
+      cell: (r) => <UserCell nickname={r.nickname} userId={r.userId} />,
+    },
+    { key: 'agent', label: 'UserAgent', faint: true, cell: (r) => r.userAgent },
+    {
+      key: 'at',
+      label: '로그인 일시',
+      cell: (r) => formatDate(r.loginDateTime),
+    },
   ];
-
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>로그인 내역</CardTitle>
-        <CardDescription>총 {totalElements}건의 로그인 기록</CardDescription>
-      </CardHeader>
-      <CardContent className="overflow-x-auto">
-        {isLoading ? (
-          <div className="text-center py-8 text-muted-foreground">
-            로딩 중...
-          </div>
-        ) : isError ? (
-          <div className="text-center py-8 text-destructive">
-            데이터를 불러오는 중 오류가 발생했습니다.
-          </div>
-        ) : (
-          <>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  {tableHeader.map((item) => (
-                    <TableHead key={item.id}>{item.name}</TableHead>
-                  ))}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {list.map((row) => (
-                  <TableRow key={row.id}>
-                    <TableCell className="whitespace-nowrap">
-                      <span className="font-medium">{row.nickname}</span>
-                      <span className="text-muted-foreground text-xs ml-1">
-                        #{row.userId}
-                      </span>
-                    </TableCell>
-                    <TableCell className="max-w-[300px] truncate text-xs text-muted-foreground">
-                      {row.userAgent}
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap">
-                      {formatDate(row.loginDateTime)}
-                    </TableCell>
-                  </TableRow>
-                ))}
-                {list.length === 0 && (
-                  <TableRow>
-                    <TableCell
-                      colSpan={tableHeader.length}
-                      className="text-center py-8 text-muted-foreground"
-                    >
-                      로그인 내역이 없습니다.
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
-
-            {/* 페이지네이션 */}
-            {totalPages > 1 && (
-              <div className="flex items-center justify-between mt-4 pt-3 border-t">
-                <span className="text-xs text-muted-foreground">
-                  총 {totalElements}건 | {page + 1} / {totalPages} 페이지
-                </span>
-                <div className="flex items-center gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={page === 0}
-                    onClick={() => setPage((p) => Math.max(0, p - 1))}
-                  >
-                    <ChevronLeft className="h-4 w-4" />
-                    이전
-                  </Button>
-                  <span className="text-sm text-muted-foreground">
-                    {page + 1} / {totalPages}
-                  </span>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={page >= totalPages - 1}
-                    onClick={() =>
-                      setPage((p) => Math.min(totalPages - 1, p + 1))
-                    }
-                  >
-                    다음
-                    <ChevronRight className="h-4 w-4" />
-                  </Button>
-                </div>
-              </div>
-            )}
-          </>
-        )}
-      </CardContent>
-    </Card>
+    <HistoryTable
+      title="로그인 내역"
+      columns={columns}
+      rowKey={(r) => String(r.id)}
+      data={data}
+      isLoading={isLoading}
+      isError={isError}
+      page={page}
+      pageSize={PAGE_SIZE}
+      onPage={setPage}
+      empty="로그인 내역이 없어요"
+    />
   );
 };
 
@@ -186,7 +176,6 @@ const LoginHistorySubTab = () => {
 
 const WeightHistorySubTab = () => {
   const [page, setPage] = useState<number>(0);
-
   const { data, isLoading, isError } = useQuery<
     PageResponse<WeightHistoryItem>
   >({
@@ -196,109 +185,33 @@ const WeightHistorySubTab = () => {
         .getWeightHistories({ page, size: PAGE_SIZE })
         .then((res) => res.data),
   });
-
-  const list = data?.content ?? [];
-  const totalElements = data?.totalElements ?? 0;
-  const totalPages = data?.totalPages ?? 0;
-
-  const tableHeader = [
-    { id: 1, name: '사용자' },
-    { id: 2, name: '체중 (kg)' },
-    { id: 3, name: '기록일' },
+  const columns: TableColumn<WeightHistoryItem>[] = [
+    {
+      key: 'user',
+      label: '사용자',
+      cell: (r) => <UserCell nickname={r.nickname} userId={r.userId} />,
+    },
+    {
+      key: 'weight',
+      label: '체중 (kg)',
+      num: true,
+      cell: (r) => `${r.weight} kg`,
+    },
+    { key: 'date', label: '기록일', cell: (r) => formatDate(r.recordDate) },
   ];
-
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>체중 기록</CardTitle>
-        <CardDescription>총 {totalElements}건의 체중 기록</CardDescription>
-      </CardHeader>
-      <CardContent className="overflow-x-auto">
-        {isLoading ? (
-          <div className="text-center py-8 text-muted-foreground">
-            로딩 중...
-          </div>
-        ) : isError ? (
-          <div className="text-center py-8 text-destructive">
-            데이터를 불러오는 중 오류가 발생했습니다.
-          </div>
-        ) : (
-          <>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  {tableHeader.map((item) => (
-                    <TableHead key={item.id}>{item.name}</TableHead>
-                  ))}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {list.map((row) => (
-                  <TableRow key={row.id}>
-                    <TableCell className="whitespace-nowrap">
-                      <span className="font-medium">{row.nickname}</span>
-                      <span className="text-muted-foreground text-xs ml-1">
-                        #{row.userId}
-                      </span>
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap">
-                      <Badge variant="secondary">{row.weight} kg</Badge>
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap">
-                      {formatDate(row.recordDate)}
-                    </TableCell>
-                  </TableRow>
-                ))}
-                {list.length === 0 && (
-                  <TableRow>
-                    <TableCell
-                      colSpan={tableHeader.length}
-                      className="text-center py-8 text-muted-foreground"
-                    >
-                      체중 기록이 없습니다.
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
-
-            {/* 페이지네이션 */}
-            {totalPages > 1 && (
-              <div className="flex items-center justify-between mt-4 pt-3 border-t">
-                <span className="text-xs text-muted-foreground">
-                  총 {totalElements}건 | {page + 1} / {totalPages} 페이지
-                </span>
-                <div className="flex items-center gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={page === 0}
-                    onClick={() => setPage((p) => Math.max(0, p - 1))}
-                  >
-                    <ChevronLeft className="h-4 w-4" />
-                    이전
-                  </Button>
-                  <span className="text-sm text-muted-foreground">
-                    {page + 1} / {totalPages}
-                  </span>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={page >= totalPages - 1}
-                    onClick={() =>
-                      setPage((p) => Math.min(totalPages - 1, p + 1))
-                    }
-                  >
-                    다음
-                    <ChevronRight className="h-4 w-4" />
-                  </Button>
-                </div>
-              </div>
-            )}
-          </>
-        )}
-      </CardContent>
-    </Card>
+    <HistoryTable
+      title="체중 기록"
+      columns={columns}
+      rowKey={(r) => String(r.id)}
+      data={data}
+      isLoading={isLoading}
+      isError={isError}
+      page={page}
+      pageSize={PAGE_SIZE}
+      onPage={setPage}
+      empty="체중 기록이 없어요"
+    />
   );
 };
 
@@ -318,103 +231,42 @@ const ActivitySubTab = () => {
   const { data, isLoading, isError } = useQuery<PageResponse<ActivityItem>>({
     queryKey: ['admin-activities', page],
     queryFn: () =>
-      adminApi.getActivities({ page, size: 50 }).then((res) => res.data),
+      adminApi
+        .getActivities({ page, size: ACTIVITY_PAGE_SIZE })
+        .then((res) => res.data),
   });
-  const list = data?.content ?? [];
-  const totalElements = data?.totalElements ?? 0;
-  const totalPages = data?.totalPages ?? 0;
-
+  const columns: TableColumn<ActivityItem>[] = [
+    {
+      key: 'type',
+      label: '유형',
+      cell: (r) => <Badge>{ACTIVITY_TYPE_LABEL[r.type] ?? r.type}</Badge>,
+    },
+    {
+      key: 'user',
+      label: '사용자',
+      cell: (r) => <UserCell nickname={r.nickname} userId={r.userId} />,
+    },
+    { key: 'summary', label: '내용', cell: (r) => r.summary },
+    {
+      key: 'at',
+      label: '일시',
+      cell: (r) => (r.occurredAt ? formatDate(r.occurredAt) : '-'),
+    },
+  ];
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>활동기록</CardTitle>
-        <CardDescription>
-          총 {totalElements}건 (회원가입/체중/리워드/환전/목표/대결 통합)
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="overflow-x-auto">
-        {isLoading ? (
-          <div className="text-center py-8 text-muted-foreground">
-            로딩 중...
-          </div>
-        ) : isError ? (
-          <div className="text-center py-8 text-destructive">불러오기 실패</div>
-        ) : (
-          <>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>유형</TableHead>
-                  <TableHead>사용자</TableHead>
-                  <TableHead>내용</TableHead>
-                  <TableHead>일시</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {list.map((row, i) => (
-                  <TableRow key={`${row.type}-${row.refId}-${i}`}>
-                    <TableCell className="whitespace-nowrap">
-                      <Badge variant="outline">
-                        {ACTIVITY_TYPE_LABEL[row.type] ?? row.type}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap">
-                      <span className="font-medium">{row.nickname}</span>
-                      {row.userId != null && (
-                        <span className="text-muted-foreground text-xs ml-1">
-                          #{row.userId}
-                        </span>
-                      )}
-                    </TableCell>
-                    <TableCell className="max-w-[400px] truncate">
-                      {row.summary}
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap">
-                      {row.occurredAt ? formatDate(row.occurredAt) : '-'}
-                    </TableCell>
-                  </TableRow>
-                ))}
-                {list.length === 0 && (
-                  <TableRow>
-                    <TableCell
-                      colSpan={4}
-                      className="text-center py-8 text-muted-foreground"
-                    >
-                      활동 기록이 없습니다.
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
-            {totalPages > 1 && (
-              <div className="flex items-center justify-between mt-4 pt-3 border-t">
-                <span className="text-xs text-muted-foreground">
-                  총 {totalElements}건 | {page + 1} / {totalPages} 페이지
-                </span>
-                <div className="flex gap-1">
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={page === 0}
-                    onClick={() => setPage(page - 1)}
-                  >
-                    <ChevronLeft className="h-4 w-4" />
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={page + 1 >= totalPages}
-                    onClick={() => setPage(page + 1)}
-                  >
-                    <ChevronRight className="h-4 w-4" />
-                  </Button>
-                </div>
-              </div>
-            )}
-          </>
-        )}
-      </CardContent>
-    </Card>
+    <HistoryTable
+      title="활동기록"
+      summary={`총 ${data?.totalElements ?? 0}건 · 회원가입 · 체중 · 리워드 · 환전 · 목표 · 대결을 모아 봐요`}
+      columns={columns}
+      rowKey={(r, i) => `${r.type}-${r.refId}-${i}`}
+      data={data}
+      isLoading={isLoading}
+      isError={isError}
+      page={page}
+      pageSize={ACTIVITY_PAGE_SIZE}
+      onPage={setPage}
+      empty="활동 기록이 없어요"
+    />
   );
 };
 
@@ -431,105 +283,34 @@ const RewardHistorySubTab = () => {
         .getRewardHistories({ page, size: PAGE_SIZE })
         .then((res) => res.data),
   });
-  const list = data?.content ?? [];
-  const totalElements = data?.totalElements ?? 0;
-  const totalPages = data?.totalPages ?? 0;
-
+  const columns: TableColumn<RewardHistoryItem>[] = [
+    {
+      key: 'user',
+      label: '사용자',
+      cell: (r) => <UserCell nickname={r.nickname} userId={r.userId} />,
+    },
+    { key: 'type', label: '리워드 타입', cell: (r) => r.rewardType },
+    { key: 'amount', label: '금액', num: true, cell: (r) => r.amount },
+    {
+      key: 'status',
+      label: '상태',
+      cell: (r) => <Badge tone={statusTone(r.status)}>{r.status}</Badge>,
+    },
+    { key: 'at', label: '일시', cell: (r) => formatDate(r.regDateTime) },
+  ];
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>리워드 적립 내역</CardTitle>
-        <CardDescription>총 {totalElements}건의 적립 기록</CardDescription>
-      </CardHeader>
-      <CardContent className="overflow-x-auto">
-        {isLoading ? (
-          <div className="text-center py-8 text-muted-foreground">
-            로딩 중...
-          </div>
-        ) : isError ? (
-          <div className="text-center py-8 text-destructive">불러오기 실패</div>
-        ) : (
-          <>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>사용자</TableHead>
-                  <TableHead>리워드 타입</TableHead>
-                  <TableHead>금액</TableHead>
-                  <TableHead>상태</TableHead>
-                  <TableHead>일시</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {list.map((row) => (
-                  <TableRow key={row.id}>
-                    <TableCell className="whitespace-nowrap">
-                      <span className="font-medium">{row.nickname}</span>
-                      <span className="text-muted-foreground text-xs ml-1">
-                        #{row.userId}
-                      </span>
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap">
-                      {row.rewardType}
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap">
-                      {row.amount}
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap">
-                      <Badge
-                        variant={
-                          row.status === 'SUCCESS' ? 'default' : 'outline'
-                        }
-                      >
-                        {row.status}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap">
-                      {formatDate(row.regDateTime)}
-                    </TableCell>
-                  </TableRow>
-                ))}
-                {list.length === 0 && (
-                  <TableRow>
-                    <TableCell
-                      colSpan={5}
-                      className="text-center py-8 text-muted-foreground"
-                    >
-                      적립 내역이 없습니다.
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
-            {totalPages > 1 && (
-              <div className="flex items-center justify-between mt-4 pt-3 border-t">
-                <span className="text-xs text-muted-foreground">
-                  총 {totalElements}건 | {page + 1} / {totalPages} 페이지
-                </span>
-                <div className="flex gap-1">
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={page === 0}
-                    onClick={() => setPage(page - 1)}
-                  >
-                    <ChevronLeft className="h-4 w-4" />
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={page + 1 >= totalPages}
-                    onClick={() => setPage(page + 1)}
-                  >
-                    <ChevronRight className="h-4 w-4" />
-                  </Button>
-                </div>
-              </div>
-            )}
-          </>
-        )}
-      </CardContent>
-    </Card>
+    <HistoryTable
+      title="리워드 적립 내역"
+      columns={columns}
+      rowKey={(r) => String(r.id)}
+      data={data}
+      isLoading={isLoading}
+      isError={isError}
+      page={page}
+      pageSize={PAGE_SIZE}
+      onPage={setPage}
+      empty="적립 내역이 없어요"
+    />
   );
 };
 
@@ -544,119 +325,44 @@ const ExchangeHistorySubTab = () => {
         .getRewardExchanges({ page, size: PAGE_SIZE })
         .then((res) => res.data),
   });
-  const list =
-    (
-      data as {
-        content?: Array<{
-          exchangeId: number;
-          userId: number;
-          nickname: string;
-          pieceAmount: number;
-          exchangeAmount: number;
-          status: string;
-          regDateTime: string;
-        }>;
-      }
-    )?.content ?? [];
-  const totalElements =
-    (data as { totalElements?: number })?.totalElements ?? 0;
-  const totalPages = (data as { totalPages?: number })?.totalPages ?? 0;
-
+  const columns: TableColumn<AdminRewardExchange>[] = [
+    {
+      key: 'user',
+      label: '사용자',
+      cell: (r) => <UserCell nickname={r.nickname} userId={r.userId} />,
+    },
+    {
+      key: 'piece',
+      label: '차감 그램',
+      num: true,
+      cell: (r) => `${r.pieceAmount}g`,
+    },
+    {
+      key: 'point',
+      label: '지급 토스포인트',
+      num: true,
+      cell: (r) => `${r.exchangeAmount}원`,
+    },
+    {
+      key: 'status',
+      label: '상태',
+      cell: (r) => <Badge tone={statusTone(r.status)}>{r.status}</Badge>,
+    },
+    { key: 'at', label: '일시', cell: (r) => formatDate(r.regDateTime) },
+  ];
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>환전 내역</CardTitle>
-        <CardDescription>총 {totalElements}건</CardDescription>
-      </CardHeader>
-      <CardContent className="overflow-x-auto">
-        {isLoading ? (
-          <div className="text-center py-8 text-muted-foreground">
-            로딩 중...
-          </div>
-        ) : isError ? (
-          <div className="text-center py-8 text-destructive">불러오기 실패</div>
-        ) : (
-          <>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>사용자</TableHead>
-                  <TableHead>차감 그램</TableHead>
-                  <TableHead>지급 토스포인트</TableHead>
-                  <TableHead>상태</TableHead>
-                  <TableHead>일시</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {list.map((row) => (
-                  <TableRow key={row.exchangeId}>
-                    <TableCell className="whitespace-nowrap">
-                      <span className="font-medium">{row.nickname}</span>
-                      <span className="text-muted-foreground text-xs ml-1">
-                        #{row.userId}
-                      </span>
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap">
-                      {row.pieceAmount}g
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap">
-                      {row.exchangeAmount}원
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap">
-                      <Badge
-                        variant={
-                          row.status === 'SUCCESS' ? 'default' : 'outline'
-                        }
-                      >
-                        {row.status}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap">
-                      {formatDate(row.regDateTime)}
-                    </TableCell>
-                  </TableRow>
-                ))}
-                {list.length === 0 && (
-                  <TableRow>
-                    <TableCell
-                      colSpan={5}
-                      className="text-center py-8 text-muted-foreground"
-                    >
-                      환전 내역이 없습니다.
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
-            {totalPages > 1 && (
-              <div className="flex items-center justify-between mt-4 pt-3 border-t">
-                <span className="text-xs text-muted-foreground">
-                  총 {totalElements}건 | {page + 1} / {totalPages} 페이지
-                </span>
-                <div className="flex gap-1">
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={page === 0}
-                    onClick={() => setPage(page - 1)}
-                  >
-                    <ChevronLeft className="h-4 w-4" />
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={page + 1 >= totalPages}
-                    onClick={() => setPage(page + 1)}
-                  >
-                    <ChevronRight className="h-4 w-4" />
-                  </Button>
-                </div>
-              </div>
-            )}
-          </>
-        )}
-      </CardContent>
-    </Card>
+    <HistoryTable
+      title="환전 내역"
+      columns={columns}
+      rowKey={(r) => String(r.exchangeId)}
+      data={data as Paged<AdminRewardExchange>}
+      isLoading={isLoading}
+      isError={isError}
+      page={page}
+      pageSize={PAGE_SIZE}
+      onPage={setPage}
+      empty="환전 내역이 없어요"
+    />
   );
 };
 
@@ -673,148 +379,80 @@ const AttendanceHistorySubTab = () => {
         .getAttendanceHistories({ page, size: PAGE_SIZE })
         .then((res) => res.data),
   });
-  const list = data?.content ?? [];
-  const totalElements = data?.totalElements ?? 0;
-  const totalPages = data?.totalPages ?? 0;
-
+  const columns: TableColumn<AttendanceHistoryItem>[] = [
+    {
+      key: 'user',
+      label: '사용자',
+      cell: (r) => <UserCell nickname={r.nickname} userId={r.userId} />,
+    },
+    { key: 'date', label: '출석일', cell: (r) => r.attendanceDate },
+    {
+      key: 'streak',
+      label: '연속',
+      num: true,
+      cell: (r) => `${r.streakCount}일`,
+    },
+    { key: 'at', label: '등록일시', cell: (r) => formatDate(r.regDateTime) },
+  ];
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>출석 내역</CardTitle>
-        <CardDescription>총 {totalElements}건</CardDescription>
-      </CardHeader>
-      <CardContent className="overflow-x-auto">
-        {isLoading ? (
-          <div className="text-center py-8 text-muted-foreground">
-            로딩 중...
-          </div>
-        ) : isError ? (
-          <div className="text-center py-8 text-destructive">불러오기 실패</div>
-        ) : (
-          <>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>사용자</TableHead>
-                  <TableHead>출석일</TableHead>
-                  <TableHead>연속</TableHead>
-                  <TableHead>등록일시</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {list.map((row) => (
-                  <TableRow key={row.id}>
-                    <TableCell className="whitespace-nowrap">
-                      <span className="font-medium">{row.nickname}</span>
-                      <span className="text-muted-foreground text-xs ml-1">
-                        #{row.userId}
-                      </span>
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap">
-                      {row.attendanceDate}
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap">
-                      {row.streakCount}일
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap">
-                      {formatDate(row.regDateTime)}
-                    </TableCell>
-                  </TableRow>
-                ))}
-                {list.length === 0 && (
-                  <TableRow>
-                    <TableCell
-                      colSpan={4}
-                      className="text-center py-8 text-muted-foreground"
-                    >
-                      출석 내역이 없습니다.
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
-            {totalPages > 1 && (
-              <div className="flex items-center justify-between mt-4 pt-3 border-t">
-                <span className="text-xs text-muted-foreground">
-                  총 {totalElements}건 | {page + 1} / {totalPages} 페이지
-                </span>
-                <div className="flex gap-1">
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={page === 0}
-                    onClick={() => setPage(page - 1)}
-                  >
-                    <ChevronLeft className="h-4 w-4" />
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={page + 1 >= totalPages}
-                    onClick={() => setPage(page + 1)}
-                  >
-                    <ChevronRight className="h-4 w-4" />
-                  </Button>
-                </div>
-              </div>
-            )}
-          </>
-        )}
-      </CardContent>
-    </Card>
+    <HistoryTable
+      title="출석 내역"
+      columns={columns}
+      rowKey={(r) => String(r.id)}
+      data={data}
+      isLoading={isLoading}
+      isError={isError}
+      page={page}
+      pageSize={PAGE_SIZE}
+      onPage={setPage}
+      empty="출석 내역이 없어요"
+    />
   );
 };
 
-/* ─────────────────────────────── 메인 컴포넌트 ─────────────────────────────── */
+/* ─────────────────────────────── 메인 ─────────────────────────────── */
+
+const SUB_TABS: { id: HistorySubTab; label: string; content: ReactNode }[] = [
+  { id: 'activity', label: '활동기록', content: <ActivitySubTab /> },
+  { id: 'login', label: '로그인 내역', content: <LoginHistorySubTab /> },
+  { id: 'weight', label: '체중 기록', content: <WeightHistorySubTab /> },
+  { id: 'reward', label: '리워드 적립', content: <RewardHistorySubTab /> },
+  { id: 'exchange', label: '환전 내역', content: <ExchangeHistorySubTab /> },
+  {
+    id: 'attendance',
+    label: '출석 내역',
+    content: <AttendanceHistorySubTab />,
+  },
+];
+
+const isSubTab = (v: string | null): v is HistorySubTab =>
+  SUB_TABS.some((t) => t.id === v);
 
 /**
- * 어드민 페이지 내역관리 탭 컴포넌트
- *
- * @description
- * - 나만그래 HistoryManagement 패턴 참조
- * - 5개 서브탭: 로그인/체중/리워드/환전/출석
- * - 리워드/환전/출석은 BE 비활성 → empty state
- * - 로그인/체중은 React Query 서버 사이드 페이징
- *
- * @author hjkim
+ * 어드민 활동 내역 — 하위 탭 6개(활동기록 · 로그인 · 체중 · 리워드 · 환전 · 출석) · 서버 쪽 넘기기.
  */
 const AdminHistoryManagement = () => {
-  const [activeSubTab, setActiveSubTab] = useState<HistorySubTab>('activity');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const raw = searchParams.get('tab');
+  const tab: HistorySubTab = isSubTab(raw) ? raw : 'activity';
+
+  const choose = (id: string) => {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      next.set('tab', id);
+      return next;
+    });
+  };
 
   return (
-    <div className="space-y-6">
-      {/* 헤더 */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <h2 className="text-lg sm:text-xl font-bold text-gray-900 flex items-center gap-2">
-          <History className="w-5 h-5" />
-          내역 관리
-        </h2>
-      </div>
-
-      {/* 서브탭 */}
-      <div className="flex flex-wrap gap-2">
-        {SUB_TABS.map(({ key, label, icon: Icon }) => (
-          <Button
-            key={key}
-            variant={activeSubTab === key ? 'default' : 'outline'}
-            size="sm"
-            onClick={() => setActiveSubTab(key)}
-            className="flex items-center gap-1"
-          >
-            <Icon className="w-3 h-3" />
-            {label}
-          </Button>
-        ))}
-      </div>
-
-      {/* 서브탭 컨텐츠 */}
-      {activeSubTab === 'activity' && <ActivitySubTab />}
-      {activeSubTab === 'login' && <LoginHistorySubTab />}
-      {activeSubTab === 'weight' && <WeightHistorySubTab />}
-      {activeSubTab === 'reward' && <RewardHistorySubTab />}
-      {activeSubTab === 'exchange' && <ExchangeHistorySubTab />}
-      {activeSubTab === 'attendance' && <AttendanceHistorySubTab />}
-    </div>
+    <PageColumn title="활동 내역" description="사용자 기록을 종류별로 봐요">
+      <Tabs
+        label="활동 내역 종류"
+        items={SUB_TABS}
+        value={tab}
+        onChange={choose}
+      />
+    </PageColumn>
   );
 };
 

@@ -1,4 +1,4 @@
-// 🔁 LDS 사본 — 원본 lumpen-admin/src/components/lds/(button.tsx 는 src/components/ui/button.tsx) · lds.css 1.18.0 · 어드민 main d5bc7e0 · 2026-12-06 복사(M-047). 고친 것: 단추 import 경로 · CSS 경로(styles/lds/)뿐 — 모양은 원본에서 고친다.
+// 🔁 LDS 사본 — 원본 lumpen-admin/src/components/lds/(button.tsx 는 src/components/ui/button.tsx) · lds.css 1.19.0 · 어드민 main 70e58f9 · 2026-12-06 복사(M-047). 고친 것: 단추 import 경로 · CSS 경로(styles/lds/)뿐 — 모양은 원본에서 고친다.
 // @vitest-environment jsdom
 // M-087 공통 부품 9종(위키 lds §14-9) — 빈 화면 · 로딩 뼈대 · 검색칸 · 칩 · 활동 기록 · 로그인 틀 · 스위치 · 여러 줄 · 파일 · 코드.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";

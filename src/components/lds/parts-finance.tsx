@@ -1,4 +1,4 @@
-// 🔁 LDS 사본 — 원본 lumpen-admin/src/components/lds/(button.tsx 는 src/components/ui/button.tsx) · lds.css 1.18.0 · 어드민 main d5bc7e0 · 2026-12-06 복사(M-047). 고친 것: 단추 import 경로 · CSS 경로(styles/lds/)뿐 — 모양은 원본에서 고친다.
+// 🔁 LDS 사본 — 원본 lumpen-admin/src/components/lds/(button.tsx 는 src/components/ui/button.tsx) · lds.css 1.19.0 · 어드민 main 70e58f9 · 2026-12-06 복사(M-047). 고친 것: 단추 import 경로 · CSS 경로(styles/lds/)뿐 — 모양은 원본에서 고친다.
 // M-111 finance 묶음 화면용 LDS 부품 · 옵션 — 위키 lds §13-8. 마지막에 클과장이 본 파일들로 합친다.
 // 화면 뼈대(쌓기 · 열 나누기 · 카드 · 가로 줄) · 거르기 줄 · 검색 칸 · 그 자리 쪽 넘기기 · 지울 수 있는 태그 · 줄바꿈을 살린 글 · 글자 수.
 // 🔴 복붙 이식 대상: 외부 util import 금지(cn 번들) · 색은 시맨틱 토큰만(lds-parts-finance.css) · 상태(훅) 없음 — 서버 화면에서도 쓴다.

@@ -1,5 +1,5 @@
 'use client'
-// 🔁 LDS 사본 — 원본 lumpen-admin/src/components/lds/(button.tsx 는 src/components/ui/button.tsx) · lds.css 1.18.0 · 어드민 main d5bc7e0 · 2026-12-06 복사(M-047). 고친 것: 단추 import 경로 · CSS 경로(styles/lds/)뿐 — 모양은 원본에서 고친다.
+// 🔁 LDS 사본 — 원본 lumpen-admin/src/components/lds/(button.tsx 는 src/components/ui/button.tsx) · lds.css 1.19.0 · 어드민 main 70e58f9 · 2026-12-06 복사(M-047). 고친 것: 단추 import 경로 · CSS 경로(styles/lds/)뿐 — 모양은 원본에서 고친다.
 // @ds-version 1.3.0 — Lumpen Design System (LDS) Button. SSOT: lumpen-admin. 1.1.0 = 모양 셋(fill · weak · text · M-078 위키 lds §14-7). 1.2.0 = loadingLabel(M-088 §14-10). 1.2.1 = 로딩은 모두 가운데 스피너 · loadingLabel 은 화면 읽기 이름만(M-091). 1.3.0 = linkAs(링크 부품으로 그리기 · M-109 §4).
 import {
   forwardRef,

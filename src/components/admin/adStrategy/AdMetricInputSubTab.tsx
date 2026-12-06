@@ -1,20 +1,26 @@
-import { useEffect, useMemo, useState } from 'react';
+// M-047 광고전략 › 데이터 입력 — LDS 부품으로 옮김(섹션 · 입력 칸 · 달력 · 보고서형 표 · 모달 · 잠깐 알림).
+// 보내는 값(광고 지표 일별 저장 · D+7 사유 · 배포 마커) · 쿼리 키 · 계산은 옛 화면 그대로다(계약 시험 __tests__/AdminAdStrategyManagement.contract.test.tsx).
+import { useCallback, useEffect, useId, useMemo, useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import toast from 'react-hot-toast';
-import { Card, CardContent, CardHeader, CardTitle } from '../../ui/card.tsx';
-import { Input } from '../../ui/input.tsx';
-import { Label } from '../../ui/label.tsx';
-import { Button } from '../../ui/button.tsx';
-import { Badge } from '../../ui/badge.tsx';
-import { Textarea } from '../../ui/textarea.tsx';
+
+import { Button } from '../../lds/button';
+import { TextArea } from '../../lds/common-client';
+import { FieldRow, Text } from '../../lds/content';
+import { Columns, Inline } from '../../lds/parts-finance';
+import { VStack } from '../../lds/parts-metrics';
+import { Modal } from '../../lds/overlay';
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '../../ui/dialog.tsx';
+  ActionBar,
+  Badge,
+  DetailSection,
+  Field,
+  NumberInput,
+  ReportTable,
+  TextInput,
+  type TableColumn,
+} from '../../lds/patterns';
+import { DatePicker } from '../../lds/pickers';
+import { Notice, Toast, type ToastTone } from '../../lds/shell';
 import { api } from '../../../services/api/Api.ts';
 import type {
   AdMetricDailyBundle,
@@ -77,6 +83,8 @@ type DailyKey =
   | 'retentionD1Total';
 
 const POSITION_OTHER = 'OTHER';
+/** 시청률 · 리텐션(%) 칸 — 소수 둘째 자리까지(소수 자판) */
+const DECIMAL_STEP = 0.01;
 
 type DailyForm = Partial<Record<DailyKey, number | null>>;
 
@@ -112,6 +120,20 @@ const dailyFieldToString = (daily: DailyForm, key: DailyKey): string => {
 
 const AdMetricInputSubTab = () => {
   const queryClient = useQueryClient();
+  const deployDateId = useId();
+  const deployVersionId = useId();
+  const deployNoteId = useId();
+  const dateId = useId();
+  const filterFromId = useId();
+  const filterToId = useId();
+  const reasonId = useId();
+  const [toast, setToast] = useState<{ open: boolean; tone: ToastTone; text: string }>({
+    open: false,
+    tone: 'default',
+    text: '',
+  });
+  const notify = (tone: ToastTone, text: string) => setToast({ open: true, tone, text });
+  const closeToast = useCallback(() => setToast((t) => ({ ...t, open: false })), []);
   const [date, setDate] = useState<string>(getYesterday());
   const [daily, setDaily] = useState<DailyForm>(EMPTY);
   const [banners, setBanners] = useState<PositionEntry[]>([]);
@@ -148,12 +170,6 @@ const AdMetricInputSubTab = () => {
   });
 
   // 배포 마커
-  type DeployMarker = {
-    id: number;
-    metricDate: string;
-    deployVersion: string;
-    deployNote?: string | null;
-  };
   const [deployForm, setDeployForm] = useState<{
     metricDate: string;
     deployVersion: string;
@@ -171,7 +187,7 @@ const AdMetricInputSubTab = () => {
   const { mutate: saveDeploy, isPending: isDeployPending } = useMutation({
     mutationFn: async () => {
       if (!deployForm.metricDate || !deployForm.deployVersion.trim()) {
-        throw new Error('날짜와 버전 필수');
+        throw new Error('배포 날짜와 버전을 적어 주세요');
       }
       const res = await api.post('/admin/ad-metrics/deploys', {
         metricDate: deployForm.metricDate,
@@ -181,7 +197,7 @@ const AdMetricInputSubTab = () => {
       return res.data;
     },
     onSuccess: () => {
-      toast.success('배포 마커 등록 완료');
+      notify('positive', '배포 마커를 등록했어요');
       queryClient.invalidateQueries({ queryKey: ['adMetricDeploys'] });
       setDeployForm({ metricDate: '', deployVersion: '', deployNote: '' });
     },
@@ -194,8 +210,8 @@ const AdMetricInputSubTab = () => {
           }
         )?.response?.data?.message ??
         (err as { message?: string })?.message ??
-        '저장 실패';
-      toast.error(msg);
+        '저장하지 못했어요';
+      notify('danger', msg);
     },
   });
 
@@ -389,7 +405,7 @@ const AdMetricInputSubTab = () => {
       return res.data;
     },
     onSuccess: () => {
-      toast.success('저장 완료');
+      notify('positive', '저장했어요');
       queryClient.invalidateQueries({ queryKey: ['adMetricBundle', date] });
       queryClient.invalidateQueries({ queryKey: ['adMetricKpi'] });
       queryClient.invalidateQueries({ queryKey: ['adMetricDailyTable'] });
@@ -398,8 +414,8 @@ const AdMetricInputSubTab = () => {
     onError: (err: unknown) => {
       const msg =
         (err as { response?: { data?: { message?: string } } })?.response?.data
-          ?.message ?? '저장 실패';
-      toast.error(msg);
+          ?.message ?? '저장하지 못했어요';
+      notify('danger', msg);
     },
   });
 
@@ -413,143 +429,95 @@ const AdMetricInputSubTab = () => {
 
   const handlePatchConfirm = () => {
     if (!reasonModal.reason.trim()) {
-      toast.error('수정 사유는 필수입니다');
+      notify('danger', '수정 사유를 적어 주세요');
       return;
     }
     save({ reason: reasonModal.reason });
   };
 
+  const dateLocked = Boolean(bundle?.daily && isAfterDPlus7(date));
+  const loadState = isLoading
+    ? '불러오는 중이에요'
+    : bundle?.daily
+      ? '저장된 값을 불러왔어요'
+      : '새로 입력해요';
+
   return (
-    <div className="space-y-4">
+    <VStack>
       {/* 일자 선택 */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base flex items-center gap-2">
-            데이터 입력 일자
-            <Badge variant="outline">[표본: {getSampleTag(date)}]</Badge>
-            {bundle?.daily && isAfterDPlus7(date) && (
-              <Badge className="bg-amber-500">
-                D+7 이후 — 수정 시 사유 필수
-              </Badge>
-            )}
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="flex items-center gap-3">
-          <Input
-            type="date"
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
-            className="w-48"
-          />
-          <span className="text-sm text-muted-foreground">
-            {isLoading
-              ? '로딩 중…'
-              : bundle?.daily
-                ? '기존 입력값 자동 로드됨'
-                : '신규 모드'}
-          </span>
-        </CardContent>
-      </Card>
+      <DetailSection
+        title="입력 날짜"
+        actions={
+          <Inline>
+            <Badge tone="info">표본 {getSampleTag(date)}</Badge>
+            {dateLocked ? <Badge tone="warning">D+7 지남 · 고치려면 사유가 필요해요</Badge> : null}
+          </Inline>
+        }
+      >
+        <Field id={dateId} label="날짜" help={loadState}>
+          <DatePicker id={dateId} label="입력 날짜" value={date} onChange={(v) => v && setDate(v)} />
+        </Field>
+      </DetailSection>
 
       {/* R 리워드 — 미분리 + 위치별(꺼내기). 미분리는 daily, 위치별은 rewards[]. */}
-      <SectionCard title="리워드 광고 R" colorClass="text-blue-600">
-        <div className="space-y-3">
+      <DetailSection title="리워드 광고 R">
+        <PositionRow
+          label="미분리 (전체 합산)"
+          getValue={(field) => dailyFieldToString(daily, rewardField('daily', field))}
+          onChange={(field, raw) => setDailyField(rewardField('daily', field), raw)}
+        />
+        {REWARD_POSITIONS.map(({ code, label }) => (
           <PositionRow
-            label="미분리 (전체 합산)"
-            colorClass="border-blue-200"
-            getValue={(field) =>
-              dailyFieldToString(daily, rewardField('daily', field))
-            }
-            onChange={(field, raw) =>
-              setDailyField(rewardField('daily', field), raw)
-            }
+            key={code}
+            label={label}
+            adId={rewardAdIdByPosition[code]}
+            getValue={(field) => getPositionNumValue(rewards, code, field)}
+            onChange={(field, raw) => upsertPositionNum(rewards, setRewards, code, field, raw)}
           />
-          {REWARD_POSITIONS.map(({ code, label }) => (
-            <PositionRow
-              key={code}
-              label={label}
-              colorClass="border-blue-200"
-              adId={rewardAdIdByPosition[code]}
-              getValue={(field) => getPositionNumValue(rewards, code, field)}
-              onChange={(field, raw) =>
-                upsertPositionNum(rewards, setRewards, code, field, raw)
-              }
-            />
-          ))}
-        </div>
-      </SectionCard>
+        ))}
+      </DetailSection>
 
       {/* F 전면 — 미분리 + 위치별(체중기록/출석체크). 미분리는 daily, 위치별은 interstitials[]. */}
-      <SectionCard title="전면 광고 F" colorClass="text-rose-600">
-        <div className="space-y-3">
+      <DetailSection title="전면 광고 F">
+        <PositionRow
+          label="미분리 (전체 합산)"
+          getValue={(field) => dailyFieldToString(daily, interstitialField('daily', field))}
+          onChange={(field, raw) => setDailyField(interstitialField('daily', field), raw)}
+        />
+        {INTERSTITIAL_POSITIONS.map(({ code, label }) => (
           <PositionRow
-            label="미분리 (전체 합산)"
-            colorClass="border-rose-200"
-            getValue={(field) =>
-              dailyFieldToString(daily, interstitialField('daily', field))
-            }
-            onChange={(field, raw) =>
-              setDailyField(interstitialField('daily', field), raw)
-            }
+            key={code}
+            label={label}
+            adId={interstitialAdIdByPosition[code]}
+            getValue={(field) => getPositionNumValue(interstitials, code, field)}
+            onChange={(field, raw) => upsertPositionNum(interstitials, setInterstitials, code, field, raw)}
           />
-          {INTERSTITIAL_POSITIONS.map(({ code, label }) => (
-            <PositionRow
-              key={code}
-              label={label}
-              colorClass="border-rose-200"
-              adId={interstitialAdIdByPosition[code]}
-              getValue={(field) =>
-                getPositionNumValue(interstitials, code, field)
-              }
-              onChange={(field, raw) =>
-                upsertPositionNum(
-                  interstitials,
-                  setInterstitials,
-                  code,
-                  field,
-                  raw
-                )
-              }
-            />
-          ))}
-        </div>
-      </SectionCard>
+        ))}
+      </DetailSection>
 
       {/* B 배너 — 미분리 + 노출 위치(출석 하단/혜택 상단)만. 일별 합산은 위치별 합으로 자동 산출. */}
-      <SectionCard title="배너 광고 B (위치별)" colorClass="text-orange-600">
-        <div className="space-y-3">
+      <DetailSection title="배너 광고 B (위치별)">
+        <PositionRow
+          label="미분리 (전체 합산)"
+          editableAdId
+          getAdId={() => getPositionAdId(banners, POSITION_OTHER)}
+          onAdIdChange={(raw) => upsertPositionAdId(banners, setBanners, POSITION_OTHER, raw)}
+          getValue={(field) => getPositionNumValue(banners, POSITION_OTHER, field)}
+          onChange={(field, raw) => upsertPositionNum(banners, setBanners, POSITION_OTHER, field, raw)}
+        />
+        {BANNER_POSITIONS.map(({ code, label }) => (
           <PositionRow
-            label="미분리 (전체 합산)"
-            colorClass="border-gray-300"
-            editableAdId
-            getAdId={() => getPositionAdId(banners, POSITION_OTHER)}
-            onAdIdChange={(raw) =>
-              upsertPositionAdId(banners, setBanners, POSITION_OTHER, raw)
-            }
-            getValue={(field) =>
-              getPositionNumValue(banners, POSITION_OTHER, field)
-            }
-            onChange={(field, raw) =>
-              upsertPositionNum(banners, setBanners, POSITION_OTHER, field, raw)
-            }
+            key={code}
+            label={label}
+            adId={bannerAdIdByPosition[code]}
+            getValue={(field) => getPositionNumValue(banners, code, field)}
+            onChange={(field, raw) => upsertPositionNum(banners, setBanners, code, field, raw)}
           />
-          {BANNER_POSITIONS.map(({ code, label }) => (
-            <PositionRow
-              key={code}
-              label={label}
-              colorClass="border-orange-200"
-              adId={bannerAdIdByPosition[code]}
-              getValue={(field) => getPositionNumValue(banners, code, field)}
-              onChange={(field, raw) =>
-                upsertPositionNum(banners, setBanners, code, field, raw)
-              }
-            />
-          ))}
-        </div>
-      </SectionCard>
+        ))}
+      </DetailSection>
 
       {/* I 이미지배너 — 단일 4축 (위치별 분리 폐지) */}
-      <SectionCard title="이미지배너 I" colorClass="text-emerald-600">
+      <DetailSection title="이미지배너 I">
         <FourAxisGrid
           impressionKey="impressionI"
           ctrKey="ctrIReported"
@@ -558,393 +526,194 @@ const AdMetricInputSubTab = () => {
           daily={daily}
           onChange={setDailyField}
         />
-      </SectionCard>
+      </DetailSection>
 
       {/* 유저 / 리텐션 (토스 콘솔 reported) */}
-      <SectionCard title="유저 / 리텐션 (토스 콘솔)" colorClass="text-gray-700">
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <NumField
-            label="신규유저"
-            unit="명"
-            value={daily.newUsersReported}
-            onChange={(v) => setDailyField('newUsersReported', v)}
-          />
-          <NumField
-            label="전체유저"
-            unit="명"
-            value={daily.totalUsersReported}
-            onChange={(v) => setDailyField('totalUsersReported', v)}
-          />
+      <DetailSection title="유저 · 리텐션 (토스 콘솔)">
+        <Columns layout="tiles">
+          <NumField label="신규유저" unit="명" value={daily.newUsersReported} onChange={(v) => setDailyField('newUsersReported', v)} />
+          <NumField label="전체유저" unit="명" value={daily.totalUsersReported} onChange={(v) => setDailyField('totalUsersReported', v)} />
           <NumField
             label="D1 리텐션 신규"
             unit="%"
-            step="0.01"
+            step={DECIMAL_STEP}
             value={daily.retentionD1New}
             onChange={(v) => setDailyField('retentionD1New', v)}
           />
           <NumField
             label="D1 리텐션 전체"
             unit="%"
-            step="0.01"
+            step={DECIMAL_STEP}
             value={daily.retentionD1Total}
             onChange={(v) => setDailyField('retentionD1Total', v)}
           />
-        </div>
-      </SectionCard>
+        </Columns>
+      </DetailSection>
 
-      {/* 안내 — CSV 업로드 P2 (체류·혜택탭만 P2) */}
-      <Card className="border-dashed border-muted-foreground/30">
-        <CardContent className="py-4 text-xs text-muted-foreground space-y-1">
-          <p>
-            🔒 체류시간 / 혜택탭 유입은 본 폼에서 입력하지 않습니다. 토스 콘솔
-            CSV 다운로드 파일을 ads_agent에 보관 → P2에서 어드민 CSV 업로드
-            폼으로 자동 적재.
-          </p>
-          <p>
-            🔒 활성유저·체중기록·출석·환전·신규가입(DB 기준)은 분석 탭에서 BE
-            자동 집계.
-          </p>
-        </CardContent>
-      </Card>
+      <Notice tone="info" title="체류시간 · 혜택탭 유입은 여기서 넣지 않아요">
+        토스 콘솔 CSV 로 따로 쌓아요. 활성유저 · 체중 기록 · 출석 · 환전 · 신규가입은 분석 탭에서 앱 기록으로 자동으로 세요.
+      </Notice>
 
-      <div className="flex justify-end">
-        <Button onClick={handleSave} disabled={isPending}>
-          {isPending ? '저장 중…' : bundle?.daily ? '수정 저장' : '신규 저장'}
-        </Button>
-      </div>
+      <ActionBar
+        primary={
+          <Button onClick={handleSave} loading={isPending} loadingLabel="저장하는 중">
+            {bundle?.daily ? '수정 저장' : '신규 저장'}
+          </Button>
+        }
+      />
 
-      {/* 입력된 토스 데이터 목록 (D-14 기본, 행 클릭 → 폼 prefill) */}
-      <Card>
-        <CardHeader className="pb-3">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <CardTitle className="text-sm">
-              입력된 토스 데이터 ({dailyList?.length ?? 0}건)
-            </CardTitle>
-            <div className="flex items-center gap-2">
-              <Input
-                type="date"
-                value={filterFrom}
-                onChange={(e) => setFilterFrom(e.target.value)}
-                className="h-7 w-36 text-xs"
-              />
-              <span className="text-xs text-muted-foreground">~</span>
-              <Input
-                type="date"
-                value={filterTo}
-                onChange={(e) => setFilterTo(e.target.value)}
-                className="h-7 w-36 text-xs"
-              />
-            </div>
-          </div>
-        </CardHeader>
-        <CardContent className="overflow-x-auto">
-          <table className="w-full text-xs">
-            <thead>
-              <tr className="border-b text-left text-muted-foreground">
-                <th className="pb-2 pr-2 whitespace-nowrap">날짜</th>
-                <th className="pb-2 pr-2 text-right whitespace-nowrap text-blue-500">
-                  R노출
-                </th>
-                <th className="pb-2 pr-2 text-right whitespace-nowrap text-blue-500">
-                  R시청
-                </th>
-                <th className="pb-2 pr-2 text-right whitespace-nowrap text-blue-500">
-                  R-eCPM
-                </th>
-                <th className="pb-2 pr-2 text-right whitespace-nowrap text-blue-500">
-                  R수익
-                </th>
-                <th className="pb-2 pr-2 text-right whitespace-nowrap text-rose-500">
-                  F노출
-                </th>
-                <th className="pb-2 pr-2 text-right whitespace-nowrap text-rose-500">
-                  F시청
-                </th>
-                <th className="pb-2 pr-2 text-right whitespace-nowrap text-rose-500">
-                  F-eCPM
-                </th>
-                <th className="pb-2 pr-2 text-right whitespace-nowrap text-rose-500">
-                  F수익
-                </th>
-                <th className="pb-2 pr-2 text-right whitespace-nowrap text-orange-500">
-                  B노출
-                </th>
-                <th className="pb-2 pr-2 text-right whitespace-nowrap text-orange-500">
-                  B시청
-                </th>
-                <th className="pb-2 pr-2 text-right whitespace-nowrap text-orange-500">
-                  B-eCPM
-                </th>
-                <th className="pb-2 pr-2 text-right whitespace-nowrap text-orange-500">
-                  B수익
-                </th>
-                <th className="pb-2 pr-2 text-right whitespace-nowrap text-emerald-500">
-                  I노출
-                </th>
-                <th className="pb-2 pr-2 text-right whitespace-nowrap text-emerald-500">
-                  I시청
-                </th>
-                <th className="pb-2 pr-2 text-right whitespace-nowrap text-emerald-500">
-                  I-eCPM
-                </th>
-                <th className="pb-2 pr-2 text-right whitespace-nowrap text-emerald-500">
-                  I수익
-                </th>
-                <th className="pb-2 pr-2 text-right whitespace-nowrap">신규</th>
-                <th className="pb-2 pr-2 text-right whitespace-nowrap">전체</th>
-                <th className="pb-2 pr-2 text-right whitespace-nowrap">
-                  D1신규
-                </th>
-                <th className="pb-2 pr-2 text-right whitespace-nowrap">
-                  D1전체
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {(dailyList ?? []).length === 0 ? (
-                <tr>
-                  <td
-                    colSpan={21}
-                    className="py-4 text-center text-muted-foreground"
-                  >
-                    입력된 데이터가 없습니다.
-                  </td>
-                </tr>
-              ) : (
-                dailyList!.map((d) => (
-                  <tr
-                    key={d.metricDate}
-                    onClick={() => setDate(d.metricDate)}
-                    className="border-b last:border-0 hover:bg-blue-50 cursor-pointer"
-                    title="행 클릭 → 위 폼에 자동 채움"
-                  >
-                    <td className="py-1.5 pr-2 font-mono whitespace-nowrap">
-                      {d.metricDate.slice(5)}
-                    </td>
-                    <td className="py-1.5 pr-2 text-right font-mono">
-                      {d.impressionRReported ?? '-'}
-                    </td>
-                    <td className="py-1.5 pr-2 text-right font-mono">
-                      {d.ctrRReported != null ? `${d.ctrRReported}%` : '-'}
-                    </td>
-                    <td className="py-1.5 pr-2 text-right font-mono">
-                      {d.ecpmRReported ?? '-'}
-                    </td>
-                    <td className="py-1.5 pr-2 text-right font-mono">
-                      {d.tossRevenueR ?? '-'}
-                    </td>
-                    <td className="py-1.5 pr-2 text-right font-mono">
-                      {d.impressionFReported ?? '-'}
-                    </td>
-                    <td className="py-1.5 pr-2 text-right font-mono">
-                      {d.ctrFReported != null ? `${d.ctrFReported}%` : '-'}
-                    </td>
-                    <td className="py-1.5 pr-2 text-right font-mono">
-                      {d.ecpmFReported ?? '-'}
-                    </td>
-                    <td className="py-1.5 pr-2 text-right font-mono">
-                      {d.tossRevenueF ?? '-'}
-                    </td>
-                    <td className="py-1.5 pr-2 text-right font-mono">
-                      {d.impressionBTotal ?? '-'}
-                    </td>
-                    <td className="py-1.5 pr-2 text-right font-mono">
-                      {d.ctrBTotalReported != null
-                        ? `${d.ctrBTotalReported}%`
-                        : '-'}
-                    </td>
-                    <td className="py-1.5 pr-2 text-right font-mono">
-                      {d.ecpmBTotalReported ?? '-'}
-                    </td>
-                    <td className="py-1.5 pr-2 text-right font-mono">
-                      {d.tossRevenueBTotal ?? '-'}
-                    </td>
-                    <td className="py-1.5 pr-2 text-right font-mono">
-                      {d.impressionI ?? '-'}
-                    </td>
-                    <td className="py-1.5 pr-2 text-right font-mono">
-                      {d.ctrIReported != null ? `${d.ctrIReported}%` : '-'}
-                    </td>
-                    <td className="py-1.5 pr-2 text-right font-mono">
-                      {d.ecpmIReported ?? '-'}
-                    </td>
-                    <td className="py-1.5 pr-2 text-right font-mono">
-                      {d.tossRevenueI ?? '-'}
-                    </td>
-                    <td className="py-1.5 pr-2 text-right font-mono">
-                      {d.newUsersReported ?? '-'}
-                    </td>
-                    <td className="py-1.5 pr-2 text-right font-mono">
-                      {d.totalUsersReported ?? '-'}
-                    </td>
-                    <td className="py-1.5 pr-2 text-right font-mono">
-                      {d.retentionD1New != null ? `${d.retentionD1New}%` : '-'}
-                    </td>
-                    <td className="py-1.5 pr-2 text-right font-mono">
-                      {d.retentionD1Total != null
-                        ? `${d.retentionD1Total}%`
-                        : '-'}
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </CardContent>
-      </Card>
+      {/* 입력된 토스 데이터 목록 (D-14 기본, 날짜 누름 → 폼 채움) */}
+      <DetailSection title={`입력된 토스 데이터 (${dailyList?.length ?? 0}건)`}>
+        <FieldRow>
+          <Field id={filterFromId} label="시작">
+            <DatePicker id={filterFromId} label="시작 날짜" value={filterFrom} onChange={setFilterFrom} />
+          </Field>
+          <Field id={filterToId} label="끝">
+            <DatePicker id={filterToId} label="끝 날짜" value={filterTo} onChange={setFilterTo} />
+          </Field>
+        </FieldRow>
+        <Text tone="sub" size="meta">
+          날짜를 누르면 위 입력 칸에 그 날 값을 불러와요
+        </Text>
+        <ReportTable
+          caption="입력된 토스 데이터"
+          columns={dailyListColumns(setDate)}
+          rows={dailyList ?? []}
+          rowKey={(d) => d.metricDate}
+          empty="입력된 데이터가 없어요"
+        />
+      </DetailSection>
 
       {/* 배포 마커 등록 */}
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-sm">배포 마커 등록</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div className="space-y-1">
-              <Label className="text-xs">배포 날짜 *</Label>
-              <Input
-                type="date"
-                value={deployForm.metricDate}
-                onChange={(e) =>
-                  setDeployForm({ ...deployForm, metricDate: e.target.value })
-                }
-              />
-            </div>
-            <div className="space-y-1">
-              <Label className="text-xs">버전 *</Label>
-              <Input
-                placeholder="v1.5.0"
-                value={deployForm.deployVersion}
-                onChange={(e) =>
-                  setDeployForm({
-                    ...deployForm,
-                    deployVersion: e.target.value,
-                  })
-                }
-              />
-            </div>
-            <div className="space-y-1">
-              <Label className="text-xs">메모</Label>
-              <Input
-                placeholder="주요 변경사항"
-                value={deployForm.deployNote}
-                onChange={(e) =>
-                  setDeployForm({ ...deployForm, deployNote: e.target.value })
-                }
-              />
-            </div>
-          </div>
-          <div>
-            <Button
-              size="sm"
-              onClick={() => saveDeploy()}
-              disabled={isDeployPending}
-            >
-              {isDeployPending ? '저장 중…' : '등록'}
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
+      <DetailSection title="배포 마커 등록">
+        <Columns layout="thirds">
+          <Field id={deployDateId} label="배포 날짜">
+            <DatePicker
+              id={deployDateId}
+              label="배포 날짜"
+              value={deployForm.metricDate}
+              onChange={(v) => setDeployForm({ ...deployForm, metricDate: v })}
+            />
+          </Field>
+          <Field id={deployVersionId} label="버전">
+            <TextInput
+              id={deployVersionId}
+              placeholder="v1.5.0"
+              value={deployForm.deployVersion}
+              onChange={(e) => setDeployForm({ ...deployForm, deployVersion: e.target.value })}
+            />
+          </Field>
+          <Field id={deployNoteId} label="메모" optional>
+            <TextInput
+              id={deployNoteId}
+              placeholder="주요 변경사항"
+              value={deployForm.deployNote}
+              onChange={(e) => setDeployForm({ ...deployForm, deployNote: e.target.value })}
+            />
+          </Field>
+        </Columns>
+        <Inline justify="end">
+          <Button size="small" variant="weak" onClick={() => saveDeploy()} loading={isDeployPending} loadingLabel="등록하는 중">
+            등록
+          </Button>
+        </Inline>
+      </DetailSection>
 
       {/* 등록된 배포 마커 목록 */}
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-sm">등록된 배포 마커</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {(deploys ?? []).length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              등록된 배포 마커가 없습니다.
-            </p>
-          ) : (
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b text-left text-muted-foreground">
-                  <th className="pb-2 pr-4">날짜</th>
-                  <th className="pb-2 pr-4">버전</th>
-                  <th className="pb-2">메모</th>
-                </tr>
-              </thead>
-              <tbody>
-                {deploys!.map((d) => (
-                  <tr key={d.id} className="border-b last:border-0">
-                    <td className="py-2 pr-4 font-mono text-muted-foreground">
-                      {d.metricDate}
-                    </td>
-                    <td className="py-2 pr-4">
-                      <span className="bg-blue-100 text-blue-700 text-xs px-2 py-0.5 rounded">
-                        {d.deployVersion}
-                      </span>
-                    </td>
-                    <td className="py-2 text-muted-foreground">
-                      {d.deployNote || '-'}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </CardContent>
-      </Card>
+      <DetailSection title="등록된 배포 마커">
+        <ReportTable
+          caption="등록된 배포 마커"
+          columns={DEPLOY_COLUMNS}
+          rows={deploys ?? []}
+          rowKey={(d) => String(d.id)}
+          empty="등록된 배포 마커가 없어요"
+        />
+      </DetailSection>
 
       {/* D+7 이후 사유 모달 */}
-      <Dialog
+      <Modal
         open={reasonModal.open}
-        onOpenChange={(open) => setReasonModal({ ...reasonModal, open })}
+        onClose={() => setReasonModal({ ...reasonModal, open: false })}
+        title="D+7 지난 날짜 수정"
+        description={`${date} 데이터는 D+7 이 지났어요. 바뀐 내용은 이력으로 남고, 사유를 꼭 적어야 해요.`}
+        secondary={
+          <Button color="light" size="large" display="block" onClick={() => setReasonModal({ open: false, reason: '' })}>
+            취소
+          </Button>
+        }
+        primary={
+          <Button size="large" display="block" onClick={handlePatchConfirm} loading={isPending} loadingLabel="저장하는 중">
+            수정 + 이력 적재
+          </Button>
+        }
       >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>D+7 이후 수정 — 사유 입력</DialogTitle>
-            <DialogDescription>
-              {date} 데이터는 metric_date 기준 D+7이 지난 일자입니다. 변경
-              이력이 적재되며 사유는 필수입니다.
-            </DialogDescription>
-          </DialogHeader>
-          <Textarea
+        <Field id={reasonId} label="수정 사유">
+          <TextArea
+            id={reasonId}
             value={reasonModal.reason}
-            onChange={(e) =>
-              setReasonModal({ ...reasonModal, reason: e.target.value })
-            }
+            onChange={(e) => setReasonModal({ ...reasonModal, reason: e.target.value })}
             placeholder="예: 토스 콘솔 재산정으로 reported 값 갱신"
-            rows={3}
           />
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setReasonModal({ open: false, reason: '' })}
-            >
-              취소
-            </Button>
-            <Button onClick={handlePatchConfirm} disabled={isPending}>
-              {isPending ? '저장 중…' : '수정 + 이력 적재'}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </div>
+        </Field>
+      </Modal>
+
+      <Toast open={toast.open} onClose={closeToast} tone={toast.tone}>
+        {toast.text}
+      </Toast>
+    </VStack>
   );
 };
 
 // ───────────────── helpers ─────────────────
 
-const SectionCard = ({
-  title,
-  colorClass,
-  children,
-}: {
-  title: string;
-  colorClass: string;
-  children: React.ReactNode;
-}) => (
-  <Card>
-    <CardHeader className="pb-2">
-      <CardTitle className={`text-sm font-semibold ${colorClass}`}>
-        {title}
-      </CardTitle>
-    </CardHeader>
-    <CardContent>{children}</CardContent>
-  </Card>
-);
+type DeployMarker = {
+  id: number;
+  metricDate: string;
+  deployVersion: string;
+  deployNote?: string | null;
+};
+
+const DEPLOY_COLUMNS: TableColumn<DeployMarker>[] = [
+  { key: 'date', label: '날짜', faint: true, cell: (d) => d.metricDate },
+  { key: 'version', label: '버전', cell: (d) => <Badge tone="info">{d.deployVersion}</Badge> },
+  { key: 'note', label: '메모', cell: (d) => d.deployNote || '-' },
+];
+
+const dash = (v: number | null | undefined) => v ?? '-';
+const pct = (v: number | null | undefined) => (v != null ? `${v}%` : '-');
+
+/** 입력된 토스 데이터 표 칸 — 첫 칸 날짜를 누르면 위 폼에 그 날 값을 불러온다 */
+const dailyListColumns = (onPick: (date: string) => void): TableColumn<AdMetricDailyEntry>[] => [
+  {
+    key: 'date',
+    label: '날짜',
+    cell: (d) => (
+      <Button size="small" variant="text" onClick={() => onPick(d.metricDate)}>
+        {d.metricDate.slice(5)}
+      </Button>
+    ),
+  },
+  { key: 'rImp', label: 'R노출', num: true, cell: (d) => dash(d.impressionRReported) },
+  { key: 'rCtr', label: 'R시청', num: true, cell: (d) => pct(d.ctrRReported) },
+  { key: 'rEcpm', label: 'R-eCPM', num: true, cell: (d) => dash(d.ecpmRReported) },
+  { key: 'rRev', label: 'R수익', num: true, cell: (d) => dash(d.tossRevenueR) },
+  { key: 'fImp', label: 'F노출', num: true, cell: (d) => dash(d.impressionFReported) },
+  { key: 'fCtr', label: 'F시청', num: true, cell: (d) => pct(d.ctrFReported) },
+  { key: 'fEcpm', label: 'F-eCPM', num: true, cell: (d) => dash(d.ecpmFReported) },
+  { key: 'fRev', label: 'F수익', num: true, cell: (d) => dash(d.tossRevenueF) },
+  { key: 'bImp', label: 'B노출', num: true, cell: (d) => dash(d.impressionBTotal) },
+  { key: 'bCtr', label: 'B시청', num: true, cell: (d) => pct(d.ctrBTotalReported) },
+  { key: 'bEcpm', label: 'B-eCPM', num: true, cell: (d) => dash(d.ecpmBTotalReported) },
+  { key: 'bRev', label: 'B수익', num: true, cell: (d) => dash(d.tossRevenueBTotal) },
+  { key: 'iImp', label: 'I노출', num: true, cell: (d) => dash(d.impressionI) },
+  { key: 'iCtr', label: 'I시청', num: true, cell: (d) => pct(d.ctrIReported) },
+  { key: 'iEcpm', label: 'I-eCPM', num: true, cell: (d) => dash(d.ecpmIReported) },
+  { key: 'iRev', label: 'I수익', num: true, cell: (d) => dash(d.tossRevenueI) },
+  { key: 'newU', label: '신규', num: true, cell: (d) => dash(d.newUsersReported) },
+  { key: 'totU', label: '전체', num: true, cell: (d) => dash(d.totalUsersReported) },
+  { key: 'd1New', label: 'D1신규', num: true, cell: (d) => pct(d.retentionD1New) },
+  { key: 'd1Tot', label: 'D1전체', num: true, cell: (d) => pct(d.retentionD1Total) },
+];
 
 const FourAxisGrid = ({
   impressionKey,
@@ -961,38 +730,17 @@ const FourAxisGrid = ({
   daily: DailyForm;
   onChange: (key: DailyKey, raw: string) => void;
 }) => (
-  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-    <NumField
-      label="노출"
-      unit="건"
-      value={daily[impressionKey]}
-      onChange={(v) => onChange(impressionKey, v)}
-    />
-    <NumField
-      label="시청률"
-      unit="%"
-      step="0.01"
-      value={daily[ctrKey]}
-      onChange={(v) => onChange(ctrKey, v)}
-    />
-    <NumField
-      label="eCPM"
-      unit="원"
-      value={daily[ecpmKey]}
-      onChange={(v) => onChange(ecpmKey, v)}
-    />
-    <NumField
-      label="수익"
-      unit="원"
-      value={daily[revenueKey]}
-      onChange={(v) => onChange(revenueKey, v)}
-    />
-  </div>
+  <Columns layout="tiles">
+    <NumField label="노출" unit="건" value={daily[impressionKey]} onChange={(v) => onChange(impressionKey, v)} />
+    <NumField label="시청률" unit="%" step={DECIMAL_STEP} value={daily[ctrKey]} onChange={(v) => onChange(ctrKey, v)} />
+    <NumField label="eCPM" unit="원" value={daily[ecpmKey]} onChange={(v) => onChange(ecpmKey, v)} />
+    <NumField label="수익" unit="원" value={daily[revenueKey]} onChange={(v) => onChange(revenueKey, v)} />
+  </Columns>
 );
 
+/** 한 위치의 4축 — 작은 제목(위치 이름) 오른쪽에 광고 ID, 아래 칸 넷 */
 const PositionRow = ({
   label,
-  colorClass,
   adId,
   editableAdId,
   getAdId,
@@ -1001,74 +749,49 @@ const PositionRow = ({
   onChange,
 }: {
   label: string;
-  colorClass: string;
   /** 광고관리에서 매핑된 광고ID (자동 표시, readonly). OTHER 행은 미사용. */
   adId?: string;
   /** 미분리(OTHER) 행에서 운영자가 직접 광고ID 입력 */
   editableAdId?: boolean;
   getAdId?: () => string;
   onAdIdChange?: (raw: string) => void;
-  getValue: (
-    field: 'impression' | 'ctrReported' | 'ecpmReported' | 'revenue'
-  ) => string;
-  onChange: (
-    field: 'impression' | 'ctrReported' | 'ecpmReported' | 'revenue',
-    raw: string
-  ) => void;
-}) => (
-  <div className={`border-l-2 pl-3 ${colorClass}`}>
-    <div className="flex items-center gap-2 mb-1.5 flex-wrap">
-      <p className="text-xs font-medium">{label}</p>
+  getValue: (field: PositionField) => string;
+  onChange: (field: PositionField, raw: string) => void;
+}) => {
+  const adIdInputId = useId();
+  let adIdView: ReactNode = null;
+  if (!editableAdId) {
+    adIdView = adId ? (
+      <Badge>{adId}</Badge>
+    ) : (
+      <Text as="span" tone="warning" size="meta">
+        광고 ID 미설정 · 광고 메뉴에서 지정해 주세요
+      </Text>
+    );
+  }
+  return (
+    <DetailSection level="sub" title={label} actions={adIdView}>
       {editableAdId ? (
-        <div className="flex items-center gap-1.5 flex-1 min-w-[200px]">
-          <span className="text-[10px] text-muted-foreground">광고ID:</span>
-          <Input
+        <Field id={adIdInputId} label="광고 ID" optional help="토스 콘솔 합산 광고 ID">
+          <TextInput
+            id={adIdInputId}
             value={getAdId?.() ?? ''}
             onChange={(e) => onAdIdChange?.(e.target.value)}
-            placeholder="ait.v2.live.xxxxx (토스 콘솔 합산 광고ID)"
-            className="h-6 text-[11px] font-mono"
+            placeholder="ait.v2.live.xxxxx"
           />
-        </div>
-      ) : adId ? (
-        <span className="text-[10px] text-muted-foreground font-mono bg-gray-50 px-1.5 py-0.5 rounded">
-          {adId}
-        </span>
-      ) : (
-        <span className="text-[10px] text-amber-600">
-          광고ID 미설정 (어드민 → 광고관리에서 지정 필요)
-        </span>
-      )}
-    </div>
-    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-      <NumFieldStr
-        label="노출"
-        unit="건"
-        value={getValue('impression')}
-        onChange={(v) => onChange('impression', v)}
-      />
-      <NumFieldStr
-        label="시청률"
-        unit="%"
-        step="0.01"
-        value={getValue('ctrReported')}
-        onChange={(v) => onChange('ctrReported', v)}
-      />
-      <NumFieldStr
-        label="eCPM"
-        unit="원"
-        value={getValue('ecpmReported')}
-        onChange={(v) => onChange('ecpmReported', v)}
-      />
-      <NumFieldStr
-        label="수익"
-        unit="원"
-        value={getValue('revenue')}
-        onChange={(v) => onChange('revenue', v)}
-      />
-    </div>
-  </div>
-);
+        </Field>
+      ) : null}
+      <Columns layout="tiles">
+        <NumField label="노출" unit="건" value={getValue('impression')} onChange={(v) => onChange('impression', v)} />
+        <NumField label="시청률" unit="%" step={DECIMAL_STEP} value={getValue('ctrReported')} onChange={(v) => onChange('ctrReported', v)} />
+        <NumField label="eCPM" unit="원" value={getValue('ecpmReported')} onChange={(v) => onChange('ecpmReported', v)} />
+        <NumField label="수익" unit="원" value={getValue('revenue')} onChange={(v) => onChange('revenue', v)} />
+      </Columns>
+    </DetailSection>
+  );
+};
 
+/** 숫자 칸 — 이름 → LDS 숫자 칸(단위는 칸 안 오른쪽). step 을 안 주면 'any' — 옛 화면처럼 소수(eCPM · 수익)도 받는다. 값이 없으면 빈 칸. */
 const NumField = ({
   label,
   unit,
@@ -1078,49 +801,22 @@ const NumField = ({
 }: {
   label: string;
   unit: string;
-  step?: string;
-  value: number | null | undefined;
+  step?: number;
+  value: number | string | null | undefined;
   onChange: (raw: string) => void;
-}) => (
-  <div className="space-y-1">
-    <Label className="text-xs">
-      {label} <span className="text-muted-foreground">({unit})</span>
-    </Label>
-    <Input
-      type="number"
-      inputMode="decimal"
-      step={step}
-      value={value === null || value === undefined ? '' : String(value)}
-      onChange={(e) => onChange(e.target.value)}
-    />
-  </div>
-);
-
-const NumFieldStr = ({
-  label,
-  unit,
-  step,
-  value,
-  onChange,
-}: {
-  label: string;
-  unit: string;
-  step?: string;
-  value: string;
-  onChange: (raw: string) => void;
-}) => (
-  <div className="space-y-1">
-    <Label className="text-xs">
-      {label} <span className="text-muted-foreground">({unit})</span>
-    </Label>
-    <Input
-      type="number"
-      inputMode="decimal"
-      step={step}
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-    />
-  </div>
-);
+}) => {
+  const id = useId();
+  return (
+    <Field id={id} label={label}>
+      <NumberInput
+        id={id}
+        unit={unit}
+        step={step ?? 'any'}
+        value={value === null || value === undefined ? '' : String(value)}
+        onChange={(e) => onChange(e.target.value)}
+      />
+    </Field>
+  );
+};
 
 export default AdMetricInputSubTab;

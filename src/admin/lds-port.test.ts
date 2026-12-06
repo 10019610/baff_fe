@@ -25,6 +25,12 @@ export const PORTED: string[] = [
   'components/admin/AdminSelfBannerManagement.tsx',
   'components/admin/AdminAiManagement.tsx',
   'components/admin/AdminSmartPushManagement.tsx',
+  'components/admin/AdminOverview.tsx',
+  'components/admin/AdminHistoryManagement.tsx',
+  'components/admin/AdminAdStrategyManagement.tsx',
+  'components/admin/adStrategy/AdMetricAiReportSubTab.tsx',
+  'components/admin/adStrategy/AdMetricAnalysisSubTab.tsx',
+  'components/admin/adStrategy/AdMetricInputSubTab.tsx',
 ];
 
 const src = (f: string) => readFileSync(join(SRC, f), 'utf8');

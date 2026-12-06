@@ -1,6 +1,6 @@
 'use client'
-// 🔁 LDS 사본 — 원본 lumpen-admin/src/components/lds/(button.tsx 는 src/components/ui/button.tsx) · lds.css 1.18.0 · 어드민 main d5bc7e0 · 2026-12-06 복사(M-047). 고친 것: 단추 import 경로 · CSS 경로(styles/lds/)뿐 — 모양은 원본에서 고친다.
-// @ds-version 1.5.0 — LDS 접기 · 모달(M-078 · 위키 lds §14-6): 접기(Disclosure) · 모달(Modal) · 확인 창(ConfirmDialog · confirm() 대신).
+// 🔁 LDS 사본 — 원본 lumpen-admin/src/components/lds/(button.tsx 는 src/components/ui/button.tsx) · lds.css 1.19.0 · 어드민 main 70e58f9 · 2026-12-06 복사(M-047). 고친 것: 단추 import 경로 · CSS 경로(styles/lds/)뿐 — 모양은 원본에서 고친다.
+// @ds-version 1.6.0 — LDS 접기 · 모달(M-078 · 위키 lds §14-6): 접기(Disclosure) · 모달(Modal) · 확인 창(ConfirmDialog · confirm() 대신). 접기 열림 알림 · 넓은 모달(1.6.0 §13-9).
 // 🔴 복붙 이식 대상: 외부 util import 금지 · 색은 lds.css 시맨틱 토큰만.
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 
@@ -14,6 +14,8 @@ export function Disclosure({
   summary,
   defaultOpen = false,
   variant = 'card',
+  open: openProp,
+  onOpenChange,
   children,
 }: {
   title: ReactNode
@@ -21,9 +23,18 @@ export function Disclosure({
   defaultOpen?: boolean
   /** card = 카드 한 장 · inline = 카드 안 작은 접기(M-088 §14-10) */
   variant?: 'card' | 'inline'
+  /** 🆕 §13-9 제어형 — 주면 화면이 열림을 쥔다(onOpenChange 로 바꾼다) */
+  open?: boolean | undefined
+  /** 🆕 §13-9 머리를 누를 때마다 다음 열림 상태로 알림(펼칠 때 내용 불러오기 등) */
+  onOpenChange?: ((open: boolean) => void) | undefined
   children: ReactNode
 }) {
-  const [open, setOpen] = useState(defaultOpen)
+  const [inner, setInner] = useState(defaultOpen)
+  const open = openProp ?? inner
+  const setOpen = (next: boolean) => {
+    if (openProp === undefined) setInner(next)
+    onOpenChange?.(next)
+  }
   const panelId = useId()
   return (
     <section className={variant === 'inline' ? 'lds-disclosure lds-disclosure--inline' : 'lds-disclosure lds-card'} data-open={open || undefined}>
@@ -59,6 +70,7 @@ export function Modal({
   primary,
   secondary,
   dismissible = true,
+  size = 'default',
 }: {
   open: boolean
   onClose: () => void
@@ -68,6 +80,8 @@ export function Modal({
   primary?: ReactNode
   secondary?: ReactNode
   dismissible?: boolean
+  /** 🆕 §13-9 wide = 넓은 화면 최대 720(모달 안 표 · 두 칸 폼) · 폰은 그대로 아래 시트 전체 폭 */
+  size?: 'default' | 'wide' | undefined
 }) {
   const presence = usePresence(open)
   const panelRef = useRef<HTMLDivElement>(null)
@@ -116,7 +130,7 @@ export function Modal({
       <div className="lds-modal__backdrop" data-state={presence} aria-hidden="true" onClick={dismissible ? onClose : undefined} />
       <div
         ref={panelRef}
-        className="lds-modal__panel"
+        className={size === 'wide' ? 'lds-modal__panel lds-modal__panel--wide' : 'lds-modal__panel'}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}

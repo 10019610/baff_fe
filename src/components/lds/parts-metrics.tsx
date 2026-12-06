@@ -1,4 +1,4 @@
-// 🔁 LDS 사본 — 원본 lumpen-admin/src/components/lds/(button.tsx 는 src/components/ui/button.tsx) · lds.css 1.18.0 · 어드민 main d5bc7e0 · 2026-12-06 복사(M-047). 고친 것: 단추 import 경로 · CSS 경로(styles/lds/)뿐 — 모양은 원본에서 고친다.
+// 🔁 LDS 사본 — 원본 lumpen-admin/src/components/lds/(button.tsx 는 src/components/ui/button.tsx) · lds.css 1.19.0 · 어드민 main 70e58f9 · 2026-12-06 복사(M-047). 고친 것: 단추 import 경로 · CSS 경로(styles/lds/)뿐 — 모양은 원본에서 고친다.
 // M-111 metrics 묶음 화면용 LDS 부품 · 옵션 — 위키 lds §13-8. 마지막에 클과장이 본 파일들로 합친다.
 // 지표 화면(프로젝트 대시보드 · 앱 주요활동 · 인슈어런스 집계 · 광고전략)이 쓰는 배치 틀 · 계열 색 고정 · 작은 추이 막대 · 둘 나눔 틀.
 // 🔴 복붙 이식 대상: 외부 묶음 import 금지 · 색은 lds.css 시맨틱 토큰만(계열 색은 --lds-chart-* 를 다시 짝지을 뿐) · 서버 컴포넌트로도 쓴다(상태 없음).

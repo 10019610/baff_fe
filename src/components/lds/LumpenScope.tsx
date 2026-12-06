@@ -1,4 +1,4 @@
-// 🔁 LDS 사본 — 원본 lumpen-admin/src/components/lds/(button.tsx 는 src/components/ui/button.tsx) · lds.css 1.18.0 · 어드민 main d5bc7e0 · 2026-12-06 복사(M-047). 고친 것: 단추 import 경로 · CSS 경로(styles/lds/)뿐 — 모양은 원본에서 고친다.
+// 🔁 LDS 사본 — 원본 lumpen-admin/src/components/lds/(button.tsx 는 src/components/ui/button.tsx) · lds.css 1.19.0 · 어드민 main 70e58f9 · 2026-12-06 복사(M-047). 고친 것: 단추 import 경로 · CSS 경로(styles/lds/)뿐 — 모양은 원본에서 고친다.
 // @ds-version 1.1.0 — 럼펜 층 감싸기(M-077 · 위키 lds §13-7 · §13-9) — 실제 화면을 LDS 완성안으로 그릴 때 이것 하나로 감싼다.
 // .lds-scope(토스형 뼈대 · 라즈베리) + data-lds-brand="lumpen"(마루부리 제목 · lds-lumpen.css) + 글꼴 파일 링크.
 // 앱 전체 글꼴은 그대로 — 감싼 안쪽만 Pretendard · 마루부리를 쓴다. 서버 컴포넌트(상태 없음).

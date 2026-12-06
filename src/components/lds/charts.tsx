@@ -1,10 +1,11 @@
 'use client'
-// 🔁 LDS 사본 — 원본 lumpen-admin/src/components/lds/(button.tsx 는 src/components/ui/button.tsx) · lds.css 1.18.0 · 어드민 main d5bc7e0 · 2026-12-06 복사(M-047). 고친 것: 단추 import 경로 · CSS 경로(styles/lds/)뿐 — 모양은 원본에서 고친다.
-// @ds-version 1.14.0 — LDS 차트(M-078 · 위키 lds §14-8): 숫자 칸 · 막대 · 선 · 나눔 막대(원 그래프 대신) + 표로 보기. 막대 음수 · 고르기(1.14.0 §14-13).
+// 🔁 LDS 사본 — 원본 lumpen-admin/src/components/lds/(button.tsx 는 src/components/ui/button.tsx) · lds.css 1.19.0 · 어드민 main 70e58f9 · 2026-12-06 복사(M-047). 고친 것: 단추 import 경로 · CSS 경로(styles/lds/)뿐 — 모양은 원본에서 고친다.
+// @ds-version 1.15.0 — LDS 차트(M-078 · 위키 lds §14-8): 숫자 칸 · 막대 · 선 · 나눔 막대(원 그래프 대신) + 표로 보기. 막대 음수 · 고르기(1.14.0 §14-13) · 기간 막대 · 묶음 · 쌓은 · 가로 막대 · 세로 표시선 · 점선 계열(1.15.0 §13-9).
 // 🔴 복붙 이식 대상: 외부 묶음 import 금지(차트 묶음 없이 SVG 로 그린다) · 색은 lds.css 토큰(--lds-chart-*)만.
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 
 import { Button } from './button'
+import { parseYmd, todayYmd, toYmd } from './date'
 
 const SERIES_MAX = 6
 const BAR_MAX = 24
@@ -125,12 +126,16 @@ function ChartFrame({ title, children, table }: { title: string; children: React
   )
 }
 
-function Legend({ names }: { names: string[] }) {
+function Legend({ names, dashed = [] }: { names: string[]; dashed?: boolean[] }) {
   return (
     <ul className="lds-chart__legend">
       {names.map((n, i) => (
         <li key={n}>
-          <span className="lds-chart__swatch" style={{ background: seriesColor(i) }} aria-hidden="true" />
+          <span
+            className={dashed[i] ? 'lds-chart__swatch lds-chart__swatch--dashed' : 'lds-chart__swatch'}
+            style={dashed[i] ? { borderColor: seriesColor(i) } : { background: seriesColor(i) }}
+            aria-hidden="true"
+          />
           {n}
         </li>
       ))}
@@ -160,6 +165,31 @@ function YGrid({ ticks, scale, width, unit }: { ticks: number[]; scale: (v: numb
     </g>
   )
 }
+
+/** 🆕 §13-9 세로 표시선 — x 이름(at)이 같은 칸에 회색 점선 + 위 작은 이름(배포일 등) */
+export type ChartMarker = { at: string; label: string }
+
+function Markers({ markers, xOf, top, bottom }: { markers: ChartMarker[]; xOf: (at: string) => number | null; top: number; bottom: number }) {
+  return (
+    <g className="lds-chart__marker">
+      {markers.map((m) => {
+        const x = xOf(m.at)
+        if (x === null) return null
+        return (
+          <g key={`${m.at}-${m.label}`}>
+            <line x1={x} x2={x} y1={top} y2={bottom} />
+            <text x={x + 4} y={top + 10}>
+              {m.label}
+            </text>
+          </g>
+        )
+      })}
+    </g>
+  )
+}
+
+/** 표로 보기 「표시」 열 — 그 칸 표시 이름들 */
+const markerText = (markers: ChartMarker[] | undefined, at: string) => (markers ?? []).filter((m) => m.at === at).map((m) => m.label).join(' · ')
 
 /** 위 끝만 둥근 막대 경로 — 바닥은 네모 */
 /** 아래로 자라는 막대(음수) — 위는 평평 · 아래 모서리만 둥글게 */
@@ -220,6 +250,7 @@ export function BarChart({
   tone = 'series',
   value,
   onSelect,
+  markers,
 }: {
   title: string
   data: BarDatum[]
@@ -232,6 +263,8 @@ export function BarChart({
   value?: string
   /** 🆕 §14-13 있으면 막대가 단추 — 누르면 그 label */
   onSelect?: (label: string) => void
+  /** 🆕 §13-9 세로 표시선 — at = 막대 label */
+  markers?: ChartMarker[] | undefined
 }) {
   const [ref, width] = useWidth<HTMLDivElement>()
   const [active, setActive] = useState<number | null>(null)
@@ -252,13 +285,20 @@ export function BarChart({
     if (tone === 'updown') return v < 0 ? 'var(--lds-price-down)' : 'var(--lds-price-up)'
     return muted ? 'var(--lds-chart-muted)' : seriesColor(0)
   }
-  const table = <TableView caption={title} head={['항목', `값${unit ? `(${unit})` : ''}`]} rows={data.map((d) => [d.label, formatFull(d.value)])} />
+  const marked = markers && markers.length > 0
+  const head = ['항목', `값${unit ? `(${unit})` : ''}`, ...(marked ? ['표시'] : [])]
+  const table = <TableView caption={title} head={head} rows={data.map((d) => [d.label, formatFull(d.value), ...(marked ? [markerText(markers, d.label)] : [])])} />
+  const barX = (at: string) => {
+    const i = data.findIndex((d) => d.label === at)
+    return i < 0 ? null : AXIS_LEFT + band * i + band / 2
+  }
   return (
     <ChartFrame title={title} table={table}>
       <div ref={ref} className="lds-chart__plot" onPointerLeave={() => setActive(null)}>
         {width > 0 ? (
           <svg width={width} height={height} role="img" aria-label={`${title} 막대 차트 · 항목 ${data.length}개`}>
             <YGrid ticks={ticks} scale={scale} width={width} unit={unit} />
+            {marked ? <Markers markers={markers} xOf={barX} top={PAD_TOP} bottom={PAD_TOP + plotH} /> : null}
             {data.map((d, i) => {
               const x = AXIS_LEFT + band * i + (band - barW) / 2
               const muted = focus !== undefined && d.label !== focus
@@ -317,7 +357,8 @@ export function BarChart({
 }
 
 // ── 선 ──
-export type LineSeries = { name: string; values: (number | null)[] }
+/** 🆕 §13-9 dashed = 그 선만 점선(추정치 · 목표) */
+export type LineSeries = { name: string; values: (number | null)[]; dashed?: boolean | undefined }
 
 /**
  * 계열 1 ~ 6 · 축 하나. 4개 이하면 선 끝에 이름(겹치면 범례만). 올리면 세로 줄 + 그 칸 값 전부.
@@ -332,6 +373,7 @@ export function LineChart({
   baseline = 'zero',
   gaps = 'break',
   refLine,
+  markers,
 }: {
   title: string
   x: string[]
@@ -342,6 +384,8 @@ export function LineChart({
   gaps?: 'break' | 'dashed'
   /** 🆕 §14-12 기준선 — 회색 점선 + 이름(내 평단 등) · 축 범위에 넣고 표로 보기에 한 줄 */
   refLine?: { value: number; label: string }
+  /** 🆕 §13-9 세로 표시선 — at = x 이름(배포일 등) */
+  markers?: ChartMarker[] | undefined
 }) {
   const [ref, width] = useWidth<HTMLDivElement>()
   const [active, setActive] = useState<number | null>(null)
@@ -362,12 +406,17 @@ export function LineChart({
     const i = Math.round((clientX - box.left - AXIS_LEFT) / Math.max(step, 1))
     setActive(Math.min(x.length - 1, Math.max(0, i)))
   }
-  const rows = x.map((label, i) => [label, ...shown.map((s) => (s.values[i] === null ? '-' : formatFull(s.values[i] as number)))])
-  const refRow = refLine ? [[refLine.label, ...shown.map(() => formatFull(refLine.value))]] : []
-  const table = <TableView caption={title} head={['', ...shown.map((s) => s.name)]} rows={[...rows, ...refRow]} />
+  const marked = markers && markers.length > 0
+  const rows = x.map((label, i) => [label, ...shown.map((s) => (s.values[i] === null ? '-' : formatFull(s.values[i] as number))), ...(marked ? [markerText(markers, label)] : [])])
+  const refRow = refLine ? [[refLine.label, ...shown.map(() => formatFull(refLine.value)), ...(marked ? [''] : [])]] : []
+  const table = <TableView caption={title} head={['', ...shown.map((s) => s.name), ...(marked ? ['표시'] : [])]} rows={[...rows, ...refRow]} />
+  const lineX = (at: string) => {
+    const i = x.indexOf(at)
+    return i < 0 ? null : px(i)
+  }
   return (
     <ChartFrame title={title} table={table}>
-      {shown.length > 1 ? <Legend names={shown.map((s) => s.name)} /> : null}
+      {shown.length > 1 ? <Legend names={shown.map((s) => s.name)} dashed={shown.map((s) => s.dashed === true)} /> : null}
       <div ref={ref} className="lds-chart__plot" onPointerLeave={() => setActive(null)} onPointerMove={(e) => onMove(e.clientX, e.currentTarget.getBoundingClientRect())}>
         {width > 0 ? (
           <svg width={width} height={height} role="img" aria-label={`${title} 선 차트 · ${shown.map((s) => s.name).join(' · ')}`}>
@@ -387,6 +436,7 @@ export function LineChart({
                 </text>
               </g>
             ) : null}
+            {marked ? <Markers markers={markers} xOf={lineX} top={PAD_TOP} bottom={PAD_TOP + plotH} /> : null}
             {active !== null ? <line className="lds-chart__cross" x1={px(active)} x2={px(active)} y1={PAD_TOP} y2={PAD_TOP + plotH} /> : null}
             {shown.map((s, si) => (
               <LinePath key={s.name} s={s} color={seriesColor(si)} px={px} scale={scale} active={active} endLabel={endLabels} dashedGaps={gaps === 'dashed'} />
@@ -439,7 +489,7 @@ function LinePath({
   const lastV = s.values[last]
   return (
     <g>
-      <path d={d} fill="none" stroke={color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+      <path d={d} className={s.dashed ? 'lds-chart__line--dashed' : undefined} fill="none" stroke={color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
       {dashedGaps
         ? gapLines(s.values).map(([a, b]) => (
             <line key={`${a}-${b}`} className="lds-chart__gap" x1={px(a)} y1={scale(s.values[a] as number)} x2={px(b)} y2={scale(s.values[b] as number)} stroke={color} />
@@ -491,6 +541,284 @@ export function SegmentedBar({ title, parts, unit = '' }: { title: string; parts
           </li>
         ))}
       </ul>
+    </ChartFrame>
+  )
+}
+
+// ── 묶음 · 쌓은 막대(🆕 §13-9) ──
+export type GroupedBarDatum = { label: string; values: number[] }
+
+const GROUP_FILL = 0.8
+const GROUP_GAP = 2
+
+/** 항목마다 계열 2 ~ 6 개 — grouped(나란히 · 기본) · stacked(쌓기 · 음수는 0 으로 봄). 늘 범례 · 올리면 그 항목 값 전부 · 표로 보기. */
+export function GroupedBarChart({
+  title,
+  series,
+  data,
+  unit = '',
+  height = 220,
+  layout = 'grouped',
+}: {
+  title: string
+  /** 계열 이름 — values 순서와 같다 · 6 개까지 */
+  series: string[]
+  data: GroupedBarDatum[]
+  unit?: string
+  height?: number
+  layout?: 'grouped' | 'stacked'
+}) {
+  const [ref, width] = useWidth<HTMLDivElement>()
+  const [active, setActive] = useState<number | null>(null)
+  const names = series.slice(0, SERIES_MAX)
+  const n = names.length
+  const val = (d: GroupedBarDatum, k: number) => d.values[k] ?? 0
+  const stacked = layout === 'stacked'
+  const totals = data.map((d) => names.reduce((sum, _, k) => sum + Math.max(0, val(d, k)), 0))
+  const all = data.flatMap((d) => names.map((_, k) => val(d, k)))
+  const low = stacked ? 0 : Math.min(0, ...all)
+  const high = stacked ? Math.max(0, ...totals) : Math.max(0, ...all)
+  const ticks = low < 0 ? niceRange(low, high) : niceTicks(high)
+  const bottom = ticks[0] ?? 0
+  const top = ticks[ticks.length - 1] || 1
+  const plotH = height - AXIS_BOTTOM - PAD_TOP
+  const scale = (v: number) => PAD_TOP + plotH - ((v - bottom) / (top - bottom || 1)) * plotH
+  const zero = scale(0)
+  const band = data.length ? (width - AXIS_LEFT) / data.length : 0
+  const groupW = band * GROUP_FILL
+  const barW = stacked ? Math.min(BAR_MAX, band * 0.6) : Math.max(1, Math.min(BAR_MAX, groupW / Math.max(n, 1) - GROUP_GAP))
+  const every = Math.max(1, Math.ceil(X_LABEL_MIN / Math.max(band, 1)))
+  const head = ['', ...names, ...(stacked ? ['합계'] : [])]
+  const rows = data.map((d, i) => [d.label, ...names.map((_, k) => formatFull(val(d, k))), ...(stacked ? [formatFull(totals[i] ?? 0)] : [])])
+  const table = <TableView caption={title} head={head} rows={rows} />
+  const bars = (d: GroupedBarDatum, i: number) => {
+    const left = AXIS_LEFT + band * i
+    if (stacked) {
+      const x = left + (band - barW) / 2
+      let acc = 0
+      const lastK = names.reduce((last, _, k) => (val(d, k) > 0 ? k : last), -1)
+      return names.map((name, k) => {
+        const v = Math.max(0, val(d, k))
+        if (v === 0) return null
+        const y0 = scale(acc)
+        acc += v
+        const y1 = scale(acc)
+        const dPath = k === lastK ? barPath(x, y1, barW, y0 - y1) : `M${x},${y0}V${y1}H${x + barW}V${y0}Z`
+        return <path key={name} className="lds-chart__bar" d={dPath} fill={seriesColor(k)} />
+      })
+    }
+    const start = left + (band - (barW + GROUP_GAP) * n + GROUP_GAP) / 2
+    return names.map((name, k) => {
+      const v = val(d, k)
+      if (v === 0) return null
+      const x = start + (barW + GROUP_GAP) * k
+      const dPath = v > 0 ? barPath(x, scale(v), barW, zero - scale(v)) : barPathDown(x, zero, barW, scale(v) - zero)
+      return <path key={name} className="lds-chart__bar" d={dPath} fill={seriesColor(k)} />
+    })
+  }
+  const picked = active !== null ? data[active] : undefined
+  return (
+    <ChartFrame title={title} table={table}>
+      <Legend names={names} />
+      <div ref={ref} className="lds-chart__plot" onPointerLeave={() => setActive(null)}>
+        {width > 0 ? (
+          <svg width={width} height={height} role="img" aria-label={`${title} ${stacked ? '쌓은' : '묶음'} 막대 차트 · 항목 ${data.length}개 · ${names.join(' · ')}`}>
+            <YGrid ticks={ticks} scale={scale} width={width} unit={unit} />
+            {data.map((d, i) => (
+              <g key={d.label} onPointerEnter={() => setActive(i)} onClick={() => setActive(i)}>
+                <rect className="lds-chart__hit" x={AXIS_LEFT + band * i} y={PAD_TOP} width={band} height={plotH} />
+                {bars(d, i)}
+                {i % every === 0 ? (
+                  <text className="lds-chart__x" x={AXIS_LEFT + band * i + band / 2} y={height - 8} textAnchor="middle">
+                    {d.label}
+                  </text>
+                ) : null}
+              </g>
+            ))}
+          </svg>
+        ) : null}
+        {picked && active !== null ? (
+          <Tip x={AXIS_LEFT + band * active + band / 2} y={PAD_TOP}>
+            <strong>{picked.label}</strong>
+            {names.map((name, k) => (
+              <span key={name} className="lds-chart__tip-row">
+                <span className="lds-chart__swatch" style={{ background: seriesColor(k) }} aria-hidden="true" />
+                {name} {formatFull(val(picked, k), unit)}
+              </span>
+            ))}
+            {stacked ? <span className="lds-chart__tip-row">합계 {formatFull(totals[active] ?? 0, unit)}</span> : null}
+          </Tip>
+        ) : null}
+      </div>
+    </ChartFrame>
+  )
+}
+
+// ── 가로 막대(🆕 §13-9 · 깔때기 · 순위) ──
+export type HBarDatum = { label: string; value: number }
+
+/** 줄마다 이름 · 막대 · 값. share 면 첫 줄 대비 %(깔때기 전환율). 막대 색 = 계열 색 칸 slot(1 ~ 6 · 기본 1). 이름이 길어도 잘리지 않는다. */
+export function HBarChart({ title, data, unit = '', share = false, slot = 1 }: { title: string; data: HBarDatum[]; unit?: string; share?: boolean; slot?: number }) {
+  const max = Math.max(0, ...data.map((d) => d.value))
+  const base = data[0]?.value ?? 0
+  const pct = (v: number) => (base > 0 ? `${Math.round((v / base) * 100)}%` : '-')
+  const table = <TableView caption={title} head={['항목', `값${unit ? `(${unit})` : ''}`, ...(share ? ['첫 줄 대비'] : [])]} rows={data.map((d) => [d.label, formatFull(d.value), ...(share ? [pct(d.value)] : [])])} />
+  return (
+    <ChartFrame title={title} table={table}>
+      <ul className="lds-hbar" aria-label={title}>
+        {data.map((d) => (
+          <li key={d.label} className="lds-hbar__row">
+            <span className="lds-hbar__label">{d.label}</span>
+            <span className="lds-hbar__track" aria-hidden="true">
+              <span className="lds-hbar__fill" style={{ width: `${max > 0 ? (Math.max(0, d.value) / max) * 100 : 0}%`, background: seriesColor(slot - 1) }} />
+            </span>
+            <span className="lds-hbar__value">
+              {formatFull(d.value, unit)}
+              {share ? <span className="lds-hbar__share"> {pct(d.value)}</span> : null}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </ChartFrame>
+  )
+}
+
+// ── 기간 막대(간트 · 🆕 §13-9) ──
+export type GanttItem = {
+  id: string
+  label: string
+  /** 'YYYY-MM-DD' — 시작 · 끝 날 모두 포함 */
+  start: string
+  end: string
+  /** 막대 색 = 계열 색 칸(1 ~ 6 · 기본 1) */
+  slot?: number | undefined
+}
+
+const DAY_MS = 86_400_000
+const GANTT_LABEL_W = 112
+const GANTT_AXIS_TOP = 24
+const GANTT_BAR_H = 16
+const GANTT_PAD_BOTTOM = 22 // 「오늘」 이름 자리
+const GANTT_LABEL_CHARS = 9
+const MONDAY = 1
+const WEEK = 7
+
+/** 'YYYY-MM-DD' → 1970-01-01 부터 날 수(시간대 없이) */
+export function dayNumber(s: string): number | null {
+  const v = parseYmd(s)
+  return v ? Date.UTC(v.y, v.m - 1, v.d) / DAY_MS : null
+}
+
+const dayLabel = (n: number) => {
+  const t = new Date(n * DAY_MS)
+  return `${t.getUTCMonth() + 1}/${t.getUTCDate()}`
+}
+
+/** 그 범위 안 월요일들(주 눈금) */
+export function weekTicks(lo: number, hi: number): number[] {
+  const dow = new Date(lo * DAY_MS).getUTCDay()
+  const first = lo + ((MONDAY - dow + WEEK) % WEEK)
+  const out: number[] = []
+  for (let d = first; d <= hi; d += WEEK) out.push(d)
+  return out
+}
+
+/** 줄마다 이름 + 시작 ~ 끝 막대 · 위 주 눈금(월요일) · 「오늘」 세로 선. from · to 를 안 주면 일정 범위 그대로. 표로 보기 = 시작 · 끝 · 일수. */
+export function GanttChart({
+  title,
+  items,
+  from,
+  to,
+  today,
+  rowHeight = 36,
+  empty = '그릴 일정이 없어요',
+}: {
+  title: string
+  items: GanttItem[]
+  from?: string | undefined
+  to?: string | undefined
+  /** 「오늘」 선 날짜 — 없으면 기기 오늘 · 범위 밖이면 안 그린다 */
+  today?: string | undefined
+  rowHeight?: number
+  empty?: string
+}) {
+  const [ref, width] = useWidth<HTMLDivElement>()
+  const spans = items.flatMap((it) => {
+    const a = dayNumber(it.start)
+    const b = dayNumber(it.end)
+    return a === null || b === null ? [] : [{ it, a: Math.min(a, b), b: Math.max(a, b) }]
+  })
+  const lo = (from ? dayNumber(from) : null) ?? Math.min(...spans.map((x) => x.a))
+  const hi = (to ? dayNumber(to) : null) ?? Math.max(...spans.map((x) => x.b))
+  const days = hi + 1 - lo
+  const plotW = Math.max(1, width - GANTT_LABEL_W - 8)
+  const px = (d: number) => GANTT_LABEL_W + ((d - lo) / days) * plotW
+  const plotBottom = GANTT_AXIS_TOP + spans.length * rowHeight
+  const height = plotBottom + GANTT_PAD_BOTTOM
+  const ticks = spans.length ? weekTicks(lo, hi + 1) : []
+  const every = Math.max(1, Math.ceil(X_LABEL_MIN / Math.max((plotW / days) * WEEK, 1)))
+  const todayN = dayNumber(today ?? toYmd(todayYmd()))
+  const showToday = todayN !== null && todayN >= lo && todayN <= hi
+  const table = <TableView caption={title} head={['이름', '시작', '끝', '일수']} rows={spans.map(({ it, a, b }) => [it.label, it.start, it.end, b - a + 1])} />
+  return (
+    <ChartFrame title={title} table={table}>
+      {spans.length === 0 ? (
+        <p className="lds-treemap__empty">{empty}</p>
+      ) : (
+        <div ref={ref} className="lds-chart__plot">
+          {width > 0 ? (
+            <svg width={width} height={height} role="img" aria-label={`${title} 기간 막대 차트 · 일정 ${spans.length}개`}>
+              <g className="lds-chart__grid">
+                {ticks.map((t, k) => (
+                  <g key={t}>
+                    <line x1={px(t)} x2={px(t)} y1={GANTT_AXIS_TOP - 4} y2={plotBottom} />
+                    {k % every === 0 ? (
+                      <text x={px(t)} y={GANTT_AXIS_TOP - 10} textAnchor="middle">
+                        {dayLabel(t)}
+                      </text>
+                    ) : null}
+                  </g>
+                ))}
+              </g>
+              {spans.map(({ it, a, b }, i) => {
+                const y = GANTT_AXIS_TOP + i * rowHeight
+                const s0 = Math.max(a, lo)
+                const e0 = Math.min(b + 1, hi + 1)
+                const short = it.label.length > GANTT_LABEL_CHARS ? `${it.label.slice(0, GANTT_LABEL_CHARS - 1)}…` : it.label
+                return (
+                  <g key={it.id}>
+                    <text className="lds-gantt__label" x={0} y={y + rowHeight / 2} dominantBaseline="middle">
+                      <title>{it.label}</title>
+                      {short}
+                    </text>
+                    {e0 > s0 ? (
+                      <rect
+                        className="lds-chart__bar"
+                        x={px(s0)}
+                        y={y + (rowHeight - GANTT_BAR_H) / 2}
+                        width={Math.max(2, px(e0) - px(s0))}
+                        height={GANTT_BAR_H}
+                        rx={BAR_RADIUS}
+                        fill={seriesColor((it.slot ?? 1) - 1)}
+                      >
+                        <title>{`${it.label} ${it.start} ~ ${it.end}`}</title>
+                      </rect>
+                    ) : null}
+                  </g>
+                )
+              })}
+              {showToday && todayN !== null ? (
+                <g className="lds-gantt__today">
+                  <line x1={px(todayN + 0.5)} x2={px(todayN + 0.5)} y1={GANTT_AXIS_TOP - 4} y2={plotBottom + 4} />
+                  <text x={px(todayN + 0.5)} y={height - 4} textAnchor="middle">
+                    오늘
+                  </text>
+                </g>
+              ) : null}
+            </svg>
+          ) : null}
+        </div>
+      )}
     </ChartFrame>
   )
 }
