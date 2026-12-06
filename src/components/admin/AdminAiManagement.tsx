@@ -1,5 +1,12 @@
+// M-047 AI 기능 — 기능마다 즉시 반영되는 스위치(LDS Switch). 동작은 옛 화면 그대로.
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Badge } from '../ui/badge';
+
+import { EmptyState, Skeleton } from '../lds/common';
+import { Text } from '../lds/content';
+import { PageStack, Stack } from '../lds/parts-finance';
+import { DetailSection, PageHead } from '../lds/patterns';
+import { Notice } from '../lds/shell';
+import { Switch } from '../lds/common-client';
 import { adminApi } from '../../services/api/admin.api';
 
 interface AiFeatureConfig {
@@ -12,11 +19,11 @@ interface AiFeatureConfig {
 const FEATURE_LABELS: Record<string, { name: string; desc: string }> = {
   RUNNING: {
     name: '달리기 AI 분석',
-    desc: '달리기 기록을 AI가 분석하여 현황 평가, 추세 분석, 개선 제안을 제공합니다. Haiku + Sonnet 두 모델을 병렬로 실행합니다.',
+    desc: '달리기 기록을 AI가 분석해 현황 평가 · 추세 분석 · 개선 제안을 보여 줘요. Haiku · Sonnet 두 모델을 함께 돌려요.',
   },
   FASTING: {
     name: '간헐적 단식 AI 분석',
-    desc: '단식 기록을 AI가 분석하여 달성률, 패턴 분석, 모드 추천, 개선 제안을 제공합니다. Haiku + Sonnet 두 모델을 병렬로 실행합니다.',
+    desc: '단식 기록을 AI가 분석해 달성률 · 패턴 분석 · 모드 추천 · 개선 제안을 보여 줘요. Haiku · Sonnet 두 모델을 함께 돌려요.',
   },
 };
 
@@ -30,100 +37,63 @@ const AdminAiManagement = () => {
 
   const handleToggle = async (config: AiFeatureConfig) => {
     try {
-      await adminApi.updateAiFeatureConfig(config.id, { enabled: !config.enabled });
+      await adminApi.updateAiFeatureConfig(config.id, {
+        enabled: !config.enabled,
+      });
       await queryClient.refetchQueries({ queryKey: ['adminAiConfigs'] });
     } catch (err) {
       console.error('AI 설정 업데이트 실패:', err);
     }
   };
 
-  if (isLoading) {
-    return <div className="text-center py-8 text-gray-500">로딩 중...</div>;
-  }
-
   return (
-    <div className="space-y-6">
-      {/* 헤더 */}
-      <div>
-        <h2 className="text-lg font-bold">AI 기능 관리</h2>
-        <p className="text-sm text-gray-500 mt-1">
-          AI 분석 기능의 활성화/비활성화를 관리합니다. 활성화 시 Anthropic API 호출 비용이 발생합니다.
-        </p>
-      </div>
+    <PageStack width="content">
+      <PageHead
+        title="AI 기능"
+        description="AI 분석 기능을 켜고 꺼요. 켜면 Anthropic API 호출 비용이 생겨요."
+      />
 
-      {/* 비용 안내 */}
-      <div className="rounded-lg border border-yellow-200 bg-yellow-50 p-4">
-        <p className="text-sm font-medium text-yellow-800">비용 참고</p>
-        <ul className="text-xs text-yellow-700 mt-1 space-y-1">
-          <li>Haiku: ~$0.001/요청 · Sonnet: ~$0.01/요청</li>
-          <li>사용자당 신규 기록 추가 시에만 호출 (캐싱 적용)</li>
-          <li>두 모델 합산 월 ~$0.33/사용자 (일 1회 기록 기준)</li>
-        </ul>
-      </div>
+      <Notice tone="warning" title="비용 참고">
+        <Text size="sub">
+          Haiku 요청 한 번에 약 $0.001 · Sonnet 요청 한 번에 약 $0.01이에요.
+        </Text>
+        <Text size="sub">사용자가 새 기록을 더할 때만 불러요(캐시 적용).</Text>
+        <Text size="sub">
+          두 모델을 합쳐 사용자 한 명에 한 달 약 $0.33이에요(하루 한 번 기록
+          기준).
+        </Text>
+      </Notice>
 
-      {/* 기능별 토글 카드 */}
-      <div className="space-y-4">
-        {configs.map((config) => {
-          const meta = FEATURE_LABELS[config.featureType] ?? {
-            name: config.featureType,
-            desc: config.description,
-          };
-
-          return (
-            <div
-              key={config.id}
-              className="rounded-lg border p-4"
-              style={{
-                borderColor: config.enabled ? '#3b82f6' : '#e5e7eb',
-                backgroundColor: config.enabled ? '#eff6ff' : '#fff',
-              }}
-            >
-              <div className="flex items-center justify-between">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-semibold text-sm">{meta.name}</span>
-                    <Badge
-                      className={`cursor-pointer ${
-                        config.enabled
-                          ? 'bg-green-500 text-white hover:bg-green-600'
-                          : 'bg-gray-400 text-white hover:bg-gray-500'
-                      }`}
-                      onClick={() => handleToggle(config)}
-                    >
-                      {config.enabled ? '활성' : '비활성'}
-                    </Badge>
-                  </div>
-                  <p className="text-xs text-gray-500 mt-1">{meta.desc}</p>
-                </div>
-
-                {/* 토글 스위치 */}
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={config.enabled}
-                  onClick={() => handleToggle(config)}
-                  className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                    config.enabled ? 'bg-blue-600' : 'bg-gray-300'
-                  }`}
-                >
-                  <span
-                    className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                      config.enabled ? 'translate-x-6' : 'translate-x-1'
-                    }`}
-                  />
-                </button>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      {configs.length === 0 && (
-        <div className="text-center py-8 text-gray-500">
-          AI 기능 설정이 없습니다. 서버를 확인해주세요.
-        </div>
+      {isLoading ? (
+        <Skeleton shape="detail" rows={2} />
+      ) : configs.length === 0 ? (
+        <EmptyState
+          icon="settings"
+          title="AI 기능 설정이 없어요"
+          description="서버 설정을 확인해 주세요."
+        />
+      ) : (
+        <DetailSection title="기능">
+          <Stack gap="sm">
+            {configs.map((config) => {
+              const meta = FEATURE_LABELS[config.featureType] ?? {
+                name: config.featureType,
+                desc: config.description,
+              };
+              return (
+                <Switch
+                  key={config.id}
+                  label={meta.name}
+                  description={meta.desc}
+                  checked={config.enabled}
+                  onChange={() => handleToggle(config)}
+                />
+              );
+            })}
+          </Stack>
+        </DetailSection>
       )}
-    </div>
+    </PageStack>
   );
 };
 

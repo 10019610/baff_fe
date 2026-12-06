@@ -1,35 +1,77 @@
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from '../ui/dialog.tsx';
-import { Button } from '../ui/button.tsx';
-import { Badge } from '../ui/badge.tsx';
-import { Textarea } from '../ui/textarea.tsx';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '../ui/select.tsx';
-import {
-  Send,
-  Clock,
-  CheckCircle,
-  AlertCircle,
-  MessageSquare,
-  User,
-} from 'lucide-react';
+// M-047 어드민 문의 상세 모달 — LDS 부품으로만 짠다(위키 lds §14-0-b). API · 쿼리 키 · 무효화는 옛 화면 그대로.
+// 실패 알림은 브라우저 알림 창 대신 LDS 잠깐 알림(Toast).
+import { useCallback, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+
+import { Button } from '../lds/button';
+import { EmptyState, Skeleton } from '../lds/common';
+import { TextArea } from '../lds/common-client';
+import { DescriptionList, Panel, Text } from '../lds/content';
+import { Modal } from '../lds/overlay';
+import { Badge, DetailSection, Field, type BadgeTone } from '../lds/patterns';
+import { Inline, PlainText, Stack } from '../lds/parts-finance';
+import { Dropdown } from '../lds/pickers';
+import { Toast } from '../lds/shell';
 import { adminApi } from '../../services/api/admin.api.ts';
 import type {
   AdminInquiryDetail,
   InquiryReplyItem,
 } from '../../types/Admin.api.type.ts';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { formatDateTime } from '../../utils/DateUtil.ts';
-import { useState } from 'react';
+
+// ── 문의 유형 · 상태 표시(목록 화면도 쓴다) ──
+type Tag = { label: string; tone: BadgeTone };
+
+export const INQUIRY_TYPE: Record<string, Tag> = {
+  IMPROVEMENT: { label: '개선 요청', tone: 'info' },
+  QUESTION: { label: '질문', tone: 'accent' },
+  BUG: { label: '버그', tone: 'danger' },
+};
+
+export const INQUIRY_STATUS: Record<string, Tag> = {
+  RECEIVED: { label: '접수', tone: 'info' },
+  IN_PROGRESS: { label: '진행 중', tone: 'warning' },
+  ANSWERED: { label: '답변 완료', tone: 'positive' },
+  CLOSED: { label: '종료', tone: 'neutral' },
+};
+
+export const inquiryTypeLabel = (type: string) =>
+  INQUIRY_TYPE[type]?.label ?? type;
+
+export function InquiryTypeBadge({ type }: { type: string }) {
+  const found = INQUIRY_TYPE[type];
+  return <Badge tone={found?.tone ?? 'neutral'}>{found?.label ?? type}</Badge>;
+}
+
+export function InquiryStatusBadge({ status }: { status: string }) {
+  const found = INQUIRY_STATUS[status];
+  return (
+    <Badge tone={found?.tone ?? 'neutral'}>{found?.label ?? status}</Badge>
+  );
+}
+
+const STATUS_OPTIONS = Object.entries(INQUIRY_STATUS).map(([value, t]) => ({
+  value,
+  label: t.label,
+}));
+
+function ReplyItem({ reply }: { reply: InquiryReplyItem }) {
+  return (
+    <Panel padding="sm">
+      <Stack gap="sm">
+        <Inline justify="between">
+          <Text as="span" weight="bold">
+            {reply.adminNickname}
+          </Text>
+          <Text as="span" tone="faint" size="meta">
+            {formatDateTime(reply.regDateTime)}
+          </Text>
+        </Inline>
+        <PlainText>{reply.content}</PlainText>
+      </Stack>
+    </Panel>
+  );
+}
 
 interface AdminInquiryDetailModalProps {
   inquiryId: number;
@@ -38,31 +80,26 @@ interface AdminInquiryDetailModalProps {
 }
 
 /**
- * 어드민 문의 상세 + 답변 모달 컴포넌트
- *
- * @description
- * - 문의 상세 정보 표시 (제목, 내용, 유형, 상태, 작성자, 작성일)
- * - 답변 목록 표시 (시간순)
- * - 답변 작성 폼
- * - 문의 상태 변경
- *
- * @author hjkim
+ * 어드민 문의 상세 + 답변 모달
+ * - 문의 내용 · 작성자 · 작성일 · 답변 목록(시간순)
+ * - 답변 쓰기 · 상태 바꾸기
  */
 const AdminInquiryDetailModal = ({
   inquiryId,
   open,
   onClose,
 }: AdminInquiryDetailModalProps) => {
-  /**
-   * States
-   */
   const [replyContent, setReplyContent] = useState<string>('');
+  const [failText, setFailText] = useState('');
+  const [failOpen, setFailOpen] = useState(false);
+  const closeFail = useCallback(() => setFailOpen(false), []);
+  const fail = (text: string) => {
+    setFailText(text);
+    setFailOpen(true);
+  };
 
   const queryClient = useQueryClient();
 
-  /**
-   * Query - 문의 상세 조회
-   */
   const { data: inquiry, isLoading } = useQuery<AdminInquiryDetail>({
     queryKey: ['adminInquiryDetail', inquiryId],
     queryFn: async () => {
@@ -72,9 +109,6 @@ const AdminInquiryDetailModal = ({
     enabled: open && inquiryId > 0,
   });
 
-  /**
-   * Mutation - 답변 등록
-   */
   const replyMutation = useMutation({
     mutationFn: (content: string) =>
       adminApi.replyToInquiry(inquiryId, content),
@@ -85,14 +119,9 @@ const AdminInquiryDetailModal = ({
       queryClient.invalidateQueries({ queryKey: ['adminInquiries'] });
       setReplyContent('');
     },
-    onError: () => {
-      alert('답변 등록에 실패했습니다.');
-    },
+    onError: () => fail('답변을 등록하지 못했어요. 다시 시도해 주세요'),
   });
 
-  /**
-   * Mutation - 상태 변경
-   */
   const statusMutation = useMutation({
     mutationFn: (status: string) =>
       adminApi.updateInquiryStatus(inquiryId, status),
@@ -102,14 +131,9 @@ const AdminInquiryDetailModal = ({
       });
       queryClient.invalidateQueries({ queryKey: ['adminInquiries'] });
     },
-    onError: () => {
-      alert('상태 변경에 실패했습니다.');
-    },
+    onError: () => fail('상태를 바꾸지 못했어요. 다시 시도해 주세요'),
   });
 
-  /**
-   * Handlers
-   */
   const handleSubmitReply = () => {
     const trimmed = replyContent.trim();
     if (trimmed) {
@@ -118,226 +142,110 @@ const AdminInquiryDetailModal = ({
   };
 
   const handleStatusChange = (newStatus: string) => {
-    statusMutation.mutate(newStatus);
+    if (newStatus !== inquiry?.inquiryStatus) statusMutation.mutate(newStatus);
   };
 
-  /* 문의 유형 배지 */
-  const getTypeBadge = (type: string) => {
-    switch (type) {
-      case 'IMPROVEMENT':
-        return (
-          <Badge className="bg-blue-500 text-white">
-            <MessageSquare className="h-3 w-3 mr-1" />
-            개선요청
-          </Badge>
-        );
-      case 'QUESTION':
-        return (
-          <Badge className="bg-purple-500 text-white">
-            <MessageSquare className="h-3 w-3 mr-1" />
-            질문
-          </Badge>
-        );
-      case 'BUG':
-        return (
-          <Badge className="bg-red-500 text-white">
-            <AlertCircle className="h-3 w-3 mr-1" />
-            버그
-          </Badge>
-        );
-      default:
-        return <Badge variant="secondary">{type}</Badge>;
-    }
-  };
-
-  /* 문의 상태 배지 */
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case 'RECEIVED':
-        return (
-          <Badge variant="secondary">
-            <Clock className="h-3 w-3 mr-1" />
-            접수
-          </Badge>
-        );
-      case 'IN_PROGRESS':
-        return (
-          <Badge className="bg-yellow-500 text-white">
-            <Clock className="h-3 w-3 mr-1" />
-            진행중
-          </Badge>
-        );
-      case 'ANSWERED':
-        return (
-          <Badge className="bg-green-500 text-white">
-            <CheckCircle className="h-3 w-3 mr-1" />
-            답변완료
-          </Badge>
-        );
-      case 'CLOSED':
-        return (
-          <Badge variant="outline">
-            <CheckCircle className="h-3 w-3 mr-1" />
-            종료
-          </Badge>
-        );
-      default:
-        return <Badge variant="secondary">{status}</Badge>;
-    }
-  };
+  let body;
+  if (isLoading) body = <Skeleton shape="slot" rows={4} />;
+  else if (!inquiry)
+    body = (
+      <EmptyState
+        icon="inbox"
+        title="문의를 찾을 수 없어요"
+        description="목록에서 다시 골라 주세요"
+      />
+    );
+  else
+    body = (
+      <Stack>
+        <Inline>
+          <InquiryTypeBadge type={inquiry.inquiryType} />
+          <InquiryStatusBadge status={inquiry.inquiryStatus} />
+        </Inline>
+        <DescriptionList
+          items={[
+            {
+              label: '작성자',
+              value: inquiry.email
+                ? `${inquiry.nickname} (${inquiry.email})`
+                : inquiry.nickname,
+            },
+            { label: '작성일', value: formatDateTime(inquiry.regDateTime) },
+          ]}
+        />
+        <Field id="inquiry-status" label="상태">
+          <Dropdown
+            id="inquiry-status"
+            label="상태"
+            ariaLabel="상태"
+            options={STATUS_OPTIONS}
+            value={inquiry.inquiryStatus}
+            onChange={handleStatusChange}
+            disabled={statusMutation.isPending}
+          />
+        </Field>
+        <DetailSection title="문의 내용" level="sub">
+          <Panel>
+            <PlainText>{inquiry.content}</PlainText>
+          </Panel>
+        </DetailSection>
+        <DetailSection
+          title={`답변 ${inquiry.replies?.length ?? 0}개`}
+          level="sub"
+        >
+          {inquiry.replies && inquiry.replies.length > 0 ? (
+            <Stack gap="sm">
+              {inquiry.replies.map((reply) => (
+                <ReplyItem key={reply.replyId} reply={reply} />
+              ))}
+            </Stack>
+          ) : (
+            <Text tone="faint">아직 답변이 없어요</Text>
+          )}
+        </DetailSection>
+        <Field id="inquiry-reply" label="답변 쓰기">
+          <TextArea
+            id="inquiry-reply"
+            value={replyContent}
+            onChange={(e) => setReplyContent(e.target.value)}
+            placeholder="답변을 적어 주세요"
+          />
+        </Field>
+      </Stack>
+    );
 
   return (
-    <Dialog open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
-      <DialogContent className="sm:max-w-[640px] max-h-[90vh] overflow-hidden flex flex-col">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 flex-wrap">
-            문의 상세
-            {inquiry && (
-              <>
-                {getTypeBadge(inquiry.inquiryType)}
-                {getStatusBadge(inquiry.inquiryStatus)}
-              </>
-            )}
-          </DialogTitle>
-        </DialogHeader>
-
-        {isLoading ? (
-          <div className="text-center py-8 text-muted-foreground">
-            로딩 중...
-          </div>
-        ) : !inquiry ? (
-          <div className="text-center py-8 text-muted-foreground">
-            문의 정보를 찾을 수 없습니다.
-          </div>
-        ) : (
-          <div className="flex-1 overflow-y-auto space-y-6 pr-1">
-            {/* 문의 정보 */}
-            <div className="space-y-4">
-              {/* 제목 */}
-              <div>
-                <h3 className="text-lg font-semibold">{inquiry.title}</h3>
-              </div>
-
-              {/* 작성자 정보 */}
-              <div className="grid grid-cols-2 gap-4 text-sm">
-                <div>
-                  <span className="text-muted-foreground">작성자</span>
-                  <div className="flex items-center gap-1 mt-1">
-                    <User className="h-3 w-3 text-muted-foreground" />
-                    <span className="font-medium">{inquiry.nickname}</span>
-                    {inquiry.email && (
-                      <span className="text-muted-foreground">
-                        ({inquiry.email})
-                      </span>
-                    )}
-                  </div>
-                </div>
-                <div>
-                  <span className="text-muted-foreground">작성일</span>
-                  <p className="font-medium mt-1">
-                    {formatDateTime(inquiry.regDateTime)}
-                  </p>
-                </div>
-              </div>
-
-              {/* 상태 변경 */}
-              <div className="flex items-center gap-3">
-                <span className="text-sm text-muted-foreground">
-                  상태 변경
-                </span>
-                <Select
-                  value={inquiry.inquiryStatus}
-                  onValueChange={handleStatusChange}
-                  disabled={statusMutation.isPending}
-                >
-                  <SelectTrigger className="w-[160px]">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="RECEIVED">접수</SelectItem>
-                    <SelectItem value="IN_PROGRESS">진행중</SelectItem>
-                    <SelectItem value="ANSWERED">답변완료</SelectItem>
-                    <SelectItem value="CLOSED">종료</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              {/* 문의 내용 */}
-              <div>
-                <span className="text-sm text-muted-foreground">문의 내용</span>
-                <div className="mt-2 rounded-lg bg-muted/50 p-4 text-sm leading-relaxed whitespace-pre-wrap">
-                  {inquiry.content}
-                </div>
-              </div>
-            </div>
-
-            {/* 답변 목록 */}
-            <div className="space-y-3">
-              <div className="flex items-center gap-2">
-                <MessageSquare className="h-4 w-4 text-muted-foreground" />
-                <span className="text-sm font-medium">
-                  답변 ({inquiry.replies?.length ?? 0}개)
-                </span>
-              </div>
-
-              {inquiry.replies && inquiry.replies.length > 0 ? (
-                <div className="space-y-3">
-                  {inquiry.replies.map((reply: InquiryReplyItem) => (
-                    <div
-                      key={reply.replyId}
-                      className="rounded-lg border p-4 space-y-2"
-                    >
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2 text-sm">
-                          <User className="h-3 w-3 text-muted-foreground" />
-                          <span className="font-medium">
-                            {reply.adminNickname}
-                          </span>
-                        </div>
-                        <span className="text-xs text-muted-foreground">
-                          {formatDateTime(reply.regDateTime)}
-                        </span>
-                      </div>
-                      <p className="text-sm leading-relaxed whitespace-pre-wrap">
-                        {reply.content}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="text-sm text-muted-foreground text-center py-4 bg-muted/30 rounded-lg">
-                  아직 답변이 없습니다.
-                </div>
-              )}
-            </div>
-
-            {/* 답변 작성 폼 */}
-            <div className="space-y-3 border-t pt-4">
-              <span className="text-sm font-medium">답변 작성</span>
-              <Textarea
-                value={replyContent}
-                onChange={(e) => setReplyContent(e.target.value)}
-                placeholder="답변 내용을 입력하세요"
-                rows={3}
-                className="min-h-[80px]"
-              />
-              <div className="flex justify-end gap-2">
-                <Button variant="outline" onClick={onClose}>
-                  닫기
-                </Button>
-                <Button
-                  onClick={handleSubmitReply}
-                  disabled={!replyContent.trim() || replyMutation.isPending}
-                >
-                  <Send className="h-4 w-4" />
-                  {replyMutation.isPending ? '등록 중...' : '답변 등록'}
-                </Button>
-              </div>
-            </div>
-          </div>
-        )}
-      </DialogContent>
-    </Dialog>
+    <>
+      <Modal
+        open={open}
+        onClose={onClose}
+        title={inquiry?.title ?? '문의'}
+        secondary={
+          <Button color="light" size="large" display="block" onClick={onClose}>
+            닫기
+          </Button>
+        }
+        primary={
+          inquiry ? (
+            <Button
+              size="large"
+              display="block"
+              loading={replyMutation.isPending}
+              loadingLabel="답변을 등록하는 중"
+              disabled={!replyContent.trim()}
+              onClick={handleSubmitReply}
+            >
+              답변 등록
+            </Button>
+          ) : undefined
+        }
+      >
+        {body}
+      </Modal>
+      <Toast open={failOpen} onClose={closeFail} tone="danger">
+        {failText}
+      </Toast>
+    </>
   );
 };
 

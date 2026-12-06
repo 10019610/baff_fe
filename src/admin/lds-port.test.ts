@@ -13,6 +13,18 @@ export const PORTED: string[] = [
   'admin/adminRoutes.tsx',
   'admin/nav.ts',
   'admin/RouterLink.tsx',
+  'components/admin/AdminUserManagement.tsx',
+  'components/admin/AdminUserDetail.tsx',
+  'components/admin/AdminInquiryManagement.tsx',
+  'components/admin/AdminInquiryDetailModal.tsx',
+  'components/admin/AdminBattleManagement.tsx',
+  'components/admin/AdminReviewManagement.tsx',
+  'components/admin/AdminNoticeManagement.tsx',
+  'components/admin/AdminRewardManagement.tsx',
+  'components/admin/AdminAdWatchManagement.tsx',
+  'components/admin/AdminSelfBannerManagement.tsx',
+  'components/admin/AdminAiManagement.tsx',
+  'components/admin/AdminSmartPushManagement.tsx',
 ];
 
 const src = (f: string) => readFileSync(join(SRC, f), 'utf8');
