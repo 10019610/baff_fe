@@ -1,12 +1,14 @@
-import { useMemo, useState } from 'react';
+// M-047 광고전략 › AI 보고용 — LDS 부품으로 옮김(긴 글 칸 · 잠깐 알림). 마크다운 만드는 법(buildMarkdown)은 옛 화면 그대로.
+import { useCallback, useId, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import toast from 'react-hot-toast';
-import { Card, CardContent, CardHeader, CardTitle } from '../../ui/card.tsx';
-import { Input } from '../../ui/input.tsx';
-import { Button } from '../../ui/button.tsx';
-import { Badge } from '../../ui/badge.tsx';
-import { Textarea } from '../../ui/textarea.tsx';
-import { Copy, Download } from 'lucide-react';
+
+import { Button } from '../../lds/button';
+import { TextArea } from '../../lds/common-client';
+import { Text } from '../../lds/content';
+import { Inline } from '../../lds/parts-finance';
+import { Badge, DetailSection, Field } from '../../lds/patterns';
+import { DatePicker } from '../../lds/pickers';
+import { Toast, type ToastTone } from '../../lds/shell';
 import { api } from '../../../services/api/Api.ts';
 import type { AdMetricKpi } from '../../../types/AdMetric.api.type.ts';
 import {
@@ -18,15 +20,23 @@ import {
 
 /**
  * 탭 ③ AI 보고용 — 일별 분석 마크다운 자동 생성 + 전체 복사.
- *
- * spec v0.3 §5-1 P0 subset 운영 룰:
- *  - P0 시점 자동 채움이 미연결된 섹션은 마크다운 출력에서 섹션 자체 생략
- *  - 헤더에 '🔒 P0 subset' 배지 표기
- *  - Facts Only 섹션의 P0 subset 항목만 자동 채움 + 가설/결정/관찰은 빈칸 유지
+ *  - 아직 자동으로 채우지 못하는 섹션은 마크다운에서 통째로 뺀다
+ *  - 사실(Facts) 항목만 자동으로 채우고 가설 · 결정 · 관찰은 빈칸으로 둔다
  */
 
+const MARKDOWN_MIN_ROWS = 12;
+const MARKDOWN_MAX_ROWS = 28;
+
 const AdMetricAiReportSubTab = () => {
+  const dateId = useId();
+  const markdownId = useId();
   const [date, setDate] = useState<string>(getYesterday());
+  const [toast, setToast] = useState<{ open: boolean; tone: ToastTone; text: string }>({
+    open: false,
+    tone: 'default',
+    text: '',
+  });
+  const closeToast = useCallback(() => setToast((t) => ({ ...t, open: false })), []);
 
   const { data: kpi } = useQuery<AdMetricKpi>({
     queryKey: ['adMetricKpi', date],
@@ -43,9 +53,9 @@ const AdMetricAiReportSubTab = () => {
   const handleCopy = async () => {
     try {
       await navigator.clipboard.writeText(markdown);
-      toast.success('마크다운 전체 복사 완료. 클과장 세션에 붙여넣으세요.');
+      setToast({ open: true, tone: 'positive', text: '마크다운을 모두 복사했어요. 클과장 세션에 붙여 넣어 주세요.' });
     } catch {
-      toast.error('복사 실패');
+      setToast({ open: true, tone: 'danger', text: '복사하지 못했어요. 글 칸에서 직접 복사해 주세요.' });
     }
   };
 
@@ -60,48 +70,37 @@ const AdMetricAiReportSubTab = () => {
   };
 
   return (
-    <div className="space-y-4">
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <CardTitle className="text-base flex items-center gap-2">
-              AI 보고용 마크다운
-              <Badge variant="outline">[표본: {getSampleTag(date)}]</Badge>
-              <Badge className="bg-amber-500">🔒 P0 subset</Badge>
-            </CardTitle>
-            <div className="flex gap-2">
-              <Button onClick={handleCopy} size="sm">
-                <Copy className="h-4 w-4 mr-1" />
-                전체 복사
-              </Button>
-              <Button onClick={handleDownload} size="sm" variant="outline">
-                <Download className="h-4 w-4 mr-1" />
-                다운로드
-              </Button>
-            </div>
-          </div>
-          <p className="text-xs text-muted-foreground">
-            P0 단계라 운영설정 스냅샷·터치포인트별 시청·배너위치별
-            eCPM·리텐션·예측vs실적 섹션은 자동 생략됨. 가설·결정·관찰 4박스는
-            빈칸 유지(인과 추론 과잉 방지).
-          </p>
-        </CardHeader>
-        <CardContent>
-          <Input
-            type="date"
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
-            className="w-48 mb-3"
-          />
-          <Textarea
-            value={markdown}
-            readOnly
-            rows={28}
-            className="font-mono text-xs"
-          />
-        </CardContent>
-      </Card>
-    </div>
+    <>
+      <DetailSection
+        title="AI 보고용 마크다운"
+        actions={
+          <Inline>
+            <Button size="small" onClick={handleCopy}>
+              전체 복사
+            </Button>
+            <Button size="small" variant="weak" onClick={handleDownload}>
+              다운로드
+            </Button>
+          </Inline>
+        }
+      >
+        <Inline>
+          <Badge tone="info">표본 {getSampleTag(date)}</Badge>
+        </Inline>
+        <Text tone="sub" size="sub">
+          운영설정 스냅샷 · 터치포인트별 시청 · 배너 위치별 eCPM · 리텐션 · 예측 대비 실적은 아직 자동으로 채우지 않아 빼고 만들어요. 가설 · 결정 · 관찰 칸은 사람이 채우도록 비워 둬요.
+        </Text>
+        <Field id={dateId} label="보고 날짜">
+          <DatePicker id={dateId} label="보고 날짜" value={date} onChange={(v) => v && setDate(v)} />
+        </Field>
+        <Field id={markdownId} label="마크다운">
+          <TextArea id={markdownId} value={markdown} readOnly minRows={MARKDOWN_MIN_ROWS} maxRows={MARKDOWN_MAX_ROWS} />
+        </Field>
+      </DetailSection>
+      <Toast open={toast.open} onClose={closeToast} tone={toast.tone}>
+        {toast.text}
+      </Toast>
+    </>
   );
 };
 
