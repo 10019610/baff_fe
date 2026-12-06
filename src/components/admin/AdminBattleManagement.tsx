@@ -1,37 +1,96 @@
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../ui/card.tsx';
-import { Button } from '../ui/button.tsx';
-import { Badge } from '../ui/badge.tsx';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table.tsx';
-import { Swords, Clock, Play, CheckCircle, ChevronLeft, ChevronRight } from 'lucide-react';
-import { adminApi } from '../../services/api/admin.api.ts';
-import type { AdminBattleListItem, PageResponse } from '../../types/Admin.api.type.ts';
-import { useQuery } from '@tanstack/react-query';
+// M-047 어드민 대결 — LDS 부품으로만 짠다(위키 lds §14-0-b). API · 쿼리 키 · 상태 거르기 · 쪽 넘기기는 옛 화면 그대로.
 import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+
+import { Button } from '../lds/button';
+import { EmptyState, FilterChips, Skeleton } from '../lds/common';
+import {
+  Badge,
+  PageHead,
+  ReportTable,
+  type BadgeTone,
+  type TableColumn,
+} from '../lds/patterns';
+import { Card, PageStack, StatePager } from '../lds/parts-finance';
+import { TileGrid, ValueTile } from '../lds/parts-ops';
+import { Notice } from '../lds/shell';
+import { adminApi } from '../../services/api/admin.api.ts';
+import type {
+  AdminBattleListItem,
+  PageResponse,
+} from '../../types/Admin.api.type.ts';
 import { formatDate } from '../../utils/DateUtil.ts';
 
 const PAGE_SIZE = 20;
 
+const STATUS: Record<string, { label: string; tone: BadgeTone }> = {
+  WAITING: { label: '대기 중', tone: 'warning' },
+  IN_PROGRESS: { label: '진행 중', tone: 'info' },
+  ENDED: { label: '끝남', tone: 'neutral' },
+};
+
+const STATUS_FILTERS = [
+  { id: 'ALL', label: '전체' },
+  { id: 'WAITING', label: '대기 중' },
+  { id: 'IN_PROGRESS', label: '진행 중' },
+  { id: 'ENDED', label: '끝남' },
+];
+
+function StatusBadge({ status }: { status: string }) {
+  const found = STATUS[status];
+  return (
+    <Badge tone={found?.tone ?? 'neutral'}>{found?.label ?? status}</Badge>
+  );
+}
+
+const COLUMNS: TableColumn<AdminBattleListItem>[] = [
+  { key: 'name', label: '방 이름', strong: true, cell: (b) => b.name },
+  { key: 'code', label: '입장 코드', faint: true, cell: (b) => b.entryCode },
+  { key: 'host', label: '방장', cell: (b) => b.hostNickname },
+  {
+    key: 'people',
+    label: '참가자',
+    num: true,
+    cell: (b) => `${b.participantCount} / ${b.maxParticipants}`,
+  },
+  {
+    key: 'status',
+    label: '상태',
+    cell: (b) => <StatusBadge status={b.status} />,
+  },
+  { key: 'days', label: '기간', num: true, cell: (b) => `${b.durationDays}일` },
+  {
+    key: 'bet',
+    label: '내기 금액(원)',
+    num: true,
+    cell: (b) => (b.betAmount ?? 0).toLocaleString(),
+  },
+  {
+    key: 'start',
+    label: '시작일',
+    faint: true,
+    cell: (b) => (b.startDate ? formatDate(b.startDate) : '—'),
+  },
+  {
+    key: 'reg',
+    label: '등록일',
+    faint: true,
+    cell: (b) => formatDate(b.regDateTime),
+  },
+];
+
 /**
- * 어드민 페이지 배틀관리 탭 컴포넌트
- *
- * @description
- * - React Query로 서버 사이드 페이징/필터링
- * - 상태별 필터 탭 (전체/대기중/진행중/종료)
- * - 배틀방 통계 카드 + 테이블
- *
- * @author hjkim
+ * 어드민 대결 관리 — 읽기 전용
+ * - 서버 쪽 상태 거르기 · 쪽 넘기기(20개씩)
+ * - 상태별 숫자는 지금 쪽 기준(옛 화면과 같음)
  */
 const AdminBattleManagement = () => {
-  /**
-   * States
-   */
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [page, setPage] = useState<number>(0);
 
-  /**
-   * Query
-   */
-  const { data, isLoading, isError } = useQuery<PageResponse<AdminBattleListItem>>({
+  const { data, isLoading, isError, refetch } = useQuery<
+    PageResponse<AdminBattleListItem>
+  >({
     queryKey: ['admin-battles', statusFilter, page],
     queryFn: () =>
       adminApi
@@ -47,226 +106,98 @@ const AdminBattleManagement = () => {
   const totalElements = data?.totalElements ?? 0;
   const totalPages = data?.totalPages ?? 0;
 
-  /**
-   * Variables
-   */
-  const statusTabs = [
-    { value: 'ALL', label: '전체' },
-    { value: 'WAITING', label: '대기중' },
-    { value: 'IN_PROGRESS', label: '진행중' },
-    { value: 'ENDED', label: '종료' },
-  ];
+  const countOf = (status: string) =>
+    battleList.filter((b) => b.status === status).length;
 
-  const tableHeader = [
-    { id: 1, name: '방이름' },
-    { id: 2, name: '호스트' },
-    { id: 3, name: '참가자' },
-    { id: 4, name: '상태' },
-    { id: 5, name: '기간' },
-    { id: 6, name: '내기금액' },
-    { id: 7, name: '시작일' },
-    { id: 8, name: '등록일' },
-  ];
-
-  /**
-   * Handlers
-   */
-  /* 상태별 카운트 (현재 페이지 데이터 기준) */
-  const getStatusCount = (status: string) => {
-    return battleList.filter((battle) => battle.status === status).length;
-  };
-
-  /* 상태 배지 제어 handler */
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case 'WAITING':
-        return (
-          <Badge className="bg-yellow-500 text-white">
-            <Clock className="h-3 w-3 mr-1" />
-            대기중
-          </Badge>
-        );
-      case 'IN_PROGRESS':
-        return (
-          <Badge className="bg-blue-500 text-white">
-            <Play className="h-3 w-3 mr-1" />
-            진행중
-          </Badge>
-        );
-      case 'ENDED':
-        return (
-          <Badge variant="secondary">
-            <CheckCircle className="h-3 w-3 mr-1" />
-            종료
-          </Badge>
-        );
-      default:
-        return <Badge variant="secondary">{status}</Badge>;
-    }
-  };
-
-  /* 상태 탭 변경 */
   const handleStatusChange = (value: string) => {
     setStatusFilter(value);
     setPage(0);
   };
 
-  return (
-    <div className="space-y-6">
-      {/* 통계 카드 */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <Card>
-          <CardContent className="p-6">
-            <div className="flex items-center space-x-2">
-              <Swords className="h-4 w-4 text-blue-600" />
-              <span className="text-sm font-medium">총 배틀방</span>
-            </div>
-            <p className="text-2xl font-bold mt-2">{totalElements}</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-6">
-            <div className="flex items-center space-x-2">
-              <Clock className="h-4 w-4 text-yellow-600" />
-              <span className="text-sm font-medium">대기중</span>
-            </div>
-            <p className="text-2xl font-bold mt-2">{getStatusCount('WAITING')}</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-6">
-            <div className="flex items-center space-x-2">
-              <Play className="h-4 w-4 text-blue-600" />
-              <span className="text-sm font-medium">진행중</span>
-            </div>
-            <p className="text-2xl font-bold mt-2">{getStatusCount('IN_PROGRESS')}</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-6">
-            <div className="flex items-center space-x-2">
-              <CheckCircle className="h-4 w-4 text-gray-600" />
-              <span className="text-sm font-medium">종료</span>
-            </div>
-            <p className="text-2xl font-bold mt-2">{getStatusCount('ENDED')}</p>
-          </CardContent>
-        </Card>
-      </div>
+  const filtered = statusFilter !== 'ALL';
 
-      {/* 상태 필터 탭 */}
-      <div className="flex gap-2">
-        {statusTabs.map((tab) => (
+  let body;
+  if (isLoading) body = <Skeleton shape="table" />;
+  else if (isError)
+    body = (
+      <Notice
+        tone="danger"
+        title="대결 목록을 불러오지 못했어요"
+        action={
           <Button
-            key={tab.value}
-            variant={statusFilter === tab.value ? 'default' : 'outline'}
-            size="sm"
-            onClick={() => handleStatusChange(tab.value)}
+            color="dark"
+            variant="text"
+            size="small"
+            onClick={() => refetch()}
           >
-            {tab.label}
+            다시 시도
           </Button>
-        ))}
-      </div>
-
-      {/* 배틀방 목록 */}
+        }
+      />
+    );
+  else if (battleList.length === 0)
+    body = (
       <Card>
-        <CardHeader>
-          <CardTitle>배틀방 목록</CardTitle>
-          <CardDescription>총 {totalElements}개의 배틀방</CardDescription>
-        </CardHeader>
-        <CardContent className="overflow-x-auto">
-          {isLoading ? (
-            <div className="text-center py-8 text-muted-foreground">로딩 중...</div>
-          ) : isError ? (
-            <div className="text-center py-8 text-destructive">
-              데이터를 불러오는 중 오류가 발생했습니다.
-            </div>
-          ) : (
-            <>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    {tableHeader.map((item) => (
-                      <TableHead key={item.id}>{item.name}</TableHead>
-                    ))}
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {battleList.map((battle) => (
-                    <TableRow key={battle.battleId}>
-                      <TableCell>
-                        <div className="min-w-[120px]">
-                          <p className="font-medium">{battle.name}</p>
-                          <p className="text-xs text-muted-foreground">{battle.entryCode}</p>
-                        </div>
-                      </TableCell>
-                      <TableCell className="whitespace-nowrap">{battle.hostNickname}</TableCell>
-                      <TableCell className="whitespace-nowrap">
-                        {battle.participantCount} / {battle.maxParticipants}
-                      </TableCell>
-                      <TableCell className="whitespace-nowrap">
-                        {getStatusBadge(battle.status)}
-                      </TableCell>
-                      <TableCell className="whitespace-nowrap">{battle.durationDays}일</TableCell>
-                      <TableCell className="whitespace-nowrap">
-                        {(battle.betAmount ?? 0).toLocaleString()}원
-                      </TableCell>
-                      <TableCell className="whitespace-nowrap">
-                        {battle.startDate ? formatDate(battle.startDate) : '-'}
-                      </TableCell>
-                      <TableCell className="whitespace-nowrap">
-                        {formatDate(battle.regDateTime)}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                  {battleList.length === 0 && (
-                    <TableRow>
-                      <TableCell
-                        colSpan={tableHeader.length}
-                        className="text-center py-8 text-muted-foreground"
-                      >
-                        배틀방이 없습니다.
-                      </TableCell>
-                    </TableRow>
-                  )}
-                </TableBody>
-              </Table>
-
-              {/* 페이지네이션 */}
-              {totalPages > 1 && (
-                <div className="flex items-center justify-between mt-4 pt-3 border-t">
-                  <span className="text-xs text-muted-foreground">
-                    총 {totalElements}건 | {page + 1} / {totalPages} 페이지
-                  </span>
-                  <div className="flex items-center gap-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      disabled={page === 0}
-                      onClick={() => setPage((p) => Math.max(0, p - 1))}
-                    >
-                      <ChevronLeft className="h-4 w-4" />
-                      이전
-                    </Button>
-                    <span className="text-sm text-muted-foreground">
-                      {page + 1} / {totalPages}
-                    </span>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      disabled={page >= totalPages - 1}
-                      onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
-                    >
-                      다음
-                      <ChevronRight className="h-4 w-4" />
-                    </Button>
-                  </div>
-                </div>
-              )}
-            </>
-          )}
-        </CardContent>
+        <EmptyState
+          icon="arrow-left-right"
+          title={filtered ? '조건에 맞는 대결이 없어요' : '아직 대결이 없어요'}
+          description={filtered ? '다른 상태를 골라 보세요' : undefined}
+        />
       </Card>
-    </div>
+    );
+  else
+    body = (
+      <Card padding="none">
+        <ReportTable
+          caption="대결 목록"
+          columns={COLUMNS}
+          rows={battleList}
+          rowKey={(b) => String(b.battleId)}
+        />
+      </Card>
+    );
+
+  return (
+    <PageStack>
+      <PageHead title="대결" />
+
+      <TileGrid>
+        <ValueTile label="전체 대결" value={totalElements.toLocaleString()} />
+        <ValueTile
+          label="대기 중"
+          value={countOf('WAITING').toLocaleString()}
+          meta="이 쪽 기준"
+        />
+        <ValueTile
+          label="진행 중"
+          value={countOf('IN_PROGRESS').toLocaleString()}
+          meta="이 쪽 기준"
+        />
+        <ValueTile
+          label="끝남"
+          value={countOf('ENDED').toLocaleString()}
+          meta="이 쪽 기준"
+        />
+      </TileGrid>
+
+      <FilterChips
+        label="상태 거르기"
+        items={STATUS_FILTERS}
+        selected={[statusFilter]}
+        onSelect={handleStatusChange}
+      />
+
+      {body}
+
+      {totalPages > 1 ? (
+        <StatePager
+          page={page + 1}
+          pageSize={PAGE_SIZE}
+          total={totalElements}
+          onPage={(p) => setPage(p - 1)}
+        />
+      ) : null}
+    </PageStack>
   );
 };
 

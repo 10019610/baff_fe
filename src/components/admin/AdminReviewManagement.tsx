@@ -1,55 +1,77 @@
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../ui/card.tsx';
-import { Button } from '../ui/button.tsx';
-import { Badge } from '../ui/badge.tsx';
-import { Input } from '../ui/input.tsx';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table.tsx';
-import { Star, Search, Eye, EyeOff, Trash2, ChevronLeft, ChevronRight } from 'lucide-react';
+// M-047 어드민 후기 — LDS 부품으로만 짠다(위키 lds §14-0-b). API · 쿼리 키 · 쪽 넘기기 · 검색은 옛 화면 그대로.
+import { useCallback, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+
+import { Button } from '../lds/button';
+import { EmptyState, Skeleton } from '../lds/common';
+import { ConfirmDialog } from '../lds/overlay';
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from '../ui/alert-dialog.tsx';
+  Badge,
+  PageHead,
+  ReportTable,
+  type BadgeTone,
+  type TableColumn,
+} from '../lds/patterns';
+import {
+  Card,
+  FilterBar,
+  Inline,
+  PageStack,
+  SearchInput,
+  StatePager,
+} from '../lds/parts-finance';
+import { Notice, Toast, type ToastTone } from '../lds/shell';
 import { adminApi } from '../../services/api/admin.api.ts';
-import type { AdminReviewListItem, PageResponse } from '../../types/Admin.api.type.ts';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import type {
+  AdminReviewListItem,
+  PageResponse,
+} from '../../types/Admin.api.type.ts';
 import { formatDate } from '../../utils/DateUtil.ts';
 
 const PAGE_SIZE = 20;
 
+const DIFFICULTY: Record<string, { label: string; tone: BadgeTone }> = {
+  EASY: { label: '쉬움', tone: 'positive' },
+  MEDIUM: { label: '보통', tone: 'warning' },
+  HARD: { label: '어려움', tone: 'danger' },
+};
+
+function DifficultyBadge({ value }: { value: string }) {
+  const found = DIFFICULTY[value];
+  return <Badge tone={found?.tone ?? 'neutral'}>{found?.label ?? value}</Badge>;
+}
+
+function VisibilityBadge({ isPublic }: { isPublic: boolean }) {
+  return isPublic ? <Badge tone="positive">공개</Badge> : <Badge>비공개</Badge>;
+}
+
+type ToastState = { text: string; tone: ToastTone };
+
 /**
- * 어드민 페이지 리뷰관리 탭 컴포넌트
- *
- * @description
- * - React Query로 서버 사이드 페이징/검색
- * - 공개/비공개 전환 토글 (useMutation)
- * - 리뷰 삭제 (확인 다이얼로그 + useMutation)
- *
- * @author hjkim
+ * 어드민 후기 관리
+ * - 서버 쪽 검색 · 쪽 넘기기(20개씩)
+ * - 공개 · 비공개 바꾸기 · 지우기(확인 창)
  */
 const AdminReviewManagement = () => {
-  /**
-   * Hooks
-   */
   const queryClient = useQueryClient();
 
-  /**
-   * States
-   */
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [searchInput, setSearchInput] = useState<string>('');
   const [page, setPage] = useState<number>(0);
+  const [target, setTarget] = useState<AdminReviewListItem | null>(null);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [toast, setToast] = useState<ToastState>({ text: '', tone: 'default' });
+  const [toastOpen, setToastOpen] = useState(false);
 
-  /**
-   * Query
-   */
-  const { data, isLoading, isError } = useQuery<PageResponse<AdminReviewListItem>>({
+  const closeToast = useCallback(() => setToastOpen(false), []);
+  const showToast = (text: string, tone: ToastTone = 'default') => {
+    setToast({ text, tone });
+    setToastOpen(true);
+  };
+
+  const { data, isLoading, isError, refetch } = useQuery<
+    PageResponse<AdminReviewListItem>
+  >({
     queryKey: ['admin-reviews', searchTerm, page],
     queryFn: () =>
       adminApi
@@ -65,268 +87,208 @@ const AdminReviewManagement = () => {
   const totalElements = data?.totalElements ?? 0;
   const totalPages = data?.totalPages ?? 0;
 
-  /**
-   * Mutations
-   */
   const visibilityMutation = useMutation({
     mutationFn: ({ id, isPublic }: { id: number; isPublic: boolean }) =>
       adminApi.updateReviewVisibility(id, isPublic),
-    onSuccess: () => {
+    onSuccess: (_res, { isPublic }) => {
       queryClient.invalidateQueries({ queryKey: ['admin-reviews'] });
+      showToast(isPublic ? '후기를 공개했어요' : '후기를 숨겼어요', 'positive');
     },
+    onError: () =>
+      showToast('공개 여부를 바꾸지 못했어요. 다시 시도해 주세요', 'danger'),
   });
 
   const deleteMutation = useMutation({
     mutationFn: (id: number) => adminApi.deleteReview(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-reviews'] });
+      showToast('후기를 지웠어요', 'positive');
     },
+    onError: () =>
+      showToast('후기를 지우지 못했어요. 다시 시도해 주세요', 'danger'),
+    onSettled: () => setConfirmOpen(false),
   });
 
-  /**
-   * Variables
-   */
-  const tableHeader = [
-    { id: 1, name: '제목' },
-    { id: 2, name: '작성자' },
-    { id: 3, name: '난이도' },
-    { id: 4, name: '다이어트 방법' },
-    { id: 5, name: '공개여부' },
-    { id: 6, name: '좋아요' },
-    { id: 7, name: '댓글' },
-    { id: 8, name: '작성일' },
-    { id: 9, name: '' },
-  ];
-
-  /**
-   * Handlers
-   */
-  /* 난이도 배지 제어 handler */
-  const getDifficultyBadge = (difficulty: string) => {
-    switch (difficulty) {
-      case 'EASY':
-        return <Badge className="bg-green-500 text-white">쉬움</Badge>;
-      case 'MEDIUM':
-        return <Badge className="bg-yellow-500 text-white">보통</Badge>;
-      case 'HARD':
-        return <Badge className="bg-red-500 text-white">어려움</Badge>;
-      default:
-        return <Badge variant="secondary">{difficulty}</Badge>;
-    }
-  };
-
-  /* 공개여부 배지 제어 handler */
-  const getVisibilityBadge = (isPublic: boolean) => {
-    if (isPublic) {
-      return (
-        <Badge className="bg-green-500 text-white">
-          <Eye className="h-3 w-3 mr-1" />
-          공개
-        </Badge>
-      );
-    }
-    return (
-      <Badge variant="secondary">
-        <EyeOff className="h-3 w-3 mr-1" />
-        비공개
-      </Badge>
-    );
-  };
-
-  /* 검색 실행 */
   const handleSearch = () => {
     setSearchTerm(searchInput);
     setPage(0);
   };
 
-  /* 검색 입력 엔터키 처리 */
-  const handleSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter') {
-      handleSearch();
-    }
+  const askDelete = (review: AdminReviewListItem) => {
+    setTarget(review);
+    setConfirmOpen(true);
   };
 
-  /* 공개/비공개 토글 */
-  const handleToggleVisibility = (reviewId: number, currentIsPublic: boolean) => {
-    visibilityMutation.mutate({ id: reviewId, isPublic: !currentIsPublic });
-  };
+  const columns: TableColumn<AdminReviewListItem>[] = [
+    { key: 'title', label: '제목', strong: true, cell: (r) => r.title },
+    { key: 'author', label: '작성자', cell: (r) => r.authorNickname },
+    {
+      key: 'difficulty',
+      label: '난이도',
+      cell: (r) => <DifficultyBadge value={r.difficulty} />,
+    },
+    { key: 'diet', label: '다이어트 방법', cell: (r) => r.dietMethods },
+    {
+      key: 'visibility',
+      label: '공개',
+      cell: (r) => <VisibilityBadge isPublic={r.isPublic} />,
+    },
+    {
+      key: 'likes',
+      label: '좋아요',
+      num: true,
+      cell: (r) => r.likes.toLocaleString(),
+    },
+    {
+      key: 'comments',
+      label: '댓글',
+      num: true,
+      cell: (r) => r.commentCount.toLocaleString(),
+    },
+    {
+      key: 'date',
+      label: '작성일',
+      faint: true,
+      cell: (r) => formatDate(r.regDateTime),
+    },
+    {
+      key: 'actions',
+      label: '관리',
+      cell: (r) => (
+        <Inline>
+          <Button
+            color="light"
+            variant="weak"
+            size="small"
+            disabled={visibilityMutation.isPending}
+            onClick={() =>
+              visibilityMutation.mutate({
+                id: r.reviewId,
+                isPublic: !r.isPublic,
+              })
+            }
+          >
+            {r.isPublic ? '숨기기' : '공개하기'}
+          </Button>
+          <Button
+            color="danger"
+            variant="text"
+            size="small"
+            onClick={() => askDelete(r)}
+          >
+            지우기
+          </Button>
+        </Inline>
+      ),
+    },
+  ];
 
-  /* 리뷰 삭제 */
-  const handleDelete = (reviewId: number) => {
-    deleteMutation.mutate(reviewId);
-  };
+  const filtered = searchTerm !== '';
+
+  let body;
+  if (isLoading) body = <Skeleton shape="table" />;
+  else if (isError)
+    body = (
+      <Notice
+        tone="danger"
+        title="후기를 불러오지 못했어요"
+        action={
+          <Button
+            color="dark"
+            variant="text"
+            size="small"
+            onClick={() => refetch()}
+          >
+            다시 시도
+          </Button>
+        }
+      />
+    );
+  else if (reviewList.length === 0)
+    body = (
+      <Card>
+        <EmptyState
+          icon={filtered ? 'search' : 'pencil'}
+          title={filtered ? '조건에 맞는 후기가 없어요' : '아직 후기가 없어요'}
+          description={filtered ? '다른 말로 찾아 보세요' : undefined}
+        />
+      </Card>
+    );
+  else
+    body = (
+      <Card padding="none">
+        <ReportTable
+          caption="후기 목록"
+          columns={columns}
+          rows={reviewList}
+          rowKey={(r) => String(r.reviewId)}
+        />
+      </Card>
+    );
 
   return (
-    <div className="space-y-6">
-      {/* 통계 카드 */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <Card>
-          <CardContent className="p-6">
-            <div className="flex items-center space-x-2">
-              <Star className="h-4 w-4 text-yellow-600" />
-              <span className="text-sm font-medium">총 리뷰</span>
-            </div>
-            <p className="text-2xl font-bold mt-2">{totalElements}</p>
-          </CardContent>
-        </Card>
-      </div>
+    <PageStack>
+      <PageHead
+        title="후기"
+        description={
+          isLoading ? undefined : `전체 ${totalElements.toLocaleString()}개`
+        }
+      />
 
-      {/* 검색 */}
-      <div className="flex flex-col md:flex-row gap-4">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input
-            placeholder="제목 또는 작성자로 검색..."
-            className="pl-10"
+      <FilterBar
+        label="후기 찾기"
+        search={
+          <SearchInput
+            aria-label="제목 · 작성자 찾기"
+            placeholder="제목 · 작성자 찾기"
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
-            onKeyDown={handleSearchKeyDown}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') handleSearch();
+            }}
           />
-        </div>
-        <Button variant="outline" onClick={handleSearch}>
-          <Search className="h-4 w-4 mr-2" />
-          검색
-        </Button>
-      </div>
+        }
+        actions={
+          <Button color="light" size="large" onClick={handleSearch}>
+            찾기
+          </Button>
+        }
+      />
 
-      {/* 리뷰 목록 */}
-      <Card>
-        <CardHeader>
-          <CardTitle>리뷰 목록</CardTitle>
-          <CardDescription>총 {totalElements}개의 리뷰</CardDescription>
-        </CardHeader>
-        <CardContent className="overflow-x-auto">
-          {isLoading ? (
-            <div className="text-center py-8 text-muted-foreground">로딩 중...</div>
-          ) : isError ? (
-            <div className="text-center py-8 text-destructive">
-              데이터를 불러오는 중 오류가 발생했습니다.
-            </div>
-          ) : (
-            <>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    {tableHeader.map((item) => (
-                      <TableHead key={item.id}>{item.name}</TableHead>
-                    ))}
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {reviewList.map((review) => (
-                    <TableRow key={review.reviewId}>
-                      <TableCell>
-                        <p className="font-medium min-w-[150px] truncate">{review.title}</p>
-                      </TableCell>
-                      <TableCell className="whitespace-nowrap">{review.authorNickname}</TableCell>
-                      <TableCell className="whitespace-nowrap">
-                        {getDifficultyBadge(review.difficulty)}
-                      </TableCell>
-                      <TableCell className="whitespace-nowrap">{review.dietMethods}</TableCell>
-                      <TableCell className="whitespace-nowrap">
-                        {getVisibilityBadge(review.isPublic)}
-                      </TableCell>
-                      <TableCell className="whitespace-nowrap text-center">{review.likes}</TableCell>
-                      <TableCell className="whitespace-nowrap text-center">
-                        {review.commentCount}
-                      </TableCell>
-                      <TableCell className="whitespace-nowrap">
-                        {formatDate(review.regDateTime)}
-                      </TableCell>
-                      <TableCell className="whitespace-nowrap">
-                        <div className="flex items-center gap-1">
-                          {/* 공개/비공개 토글 버튼 */}
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleToggleVisibility(review.reviewId, review.isPublic)}
-                            disabled={visibilityMutation.isPending}
-                          >
-                            {review.isPublic ? (
-                              <EyeOff className="h-4 w-4 text-muted-foreground" />
-                            ) : (
-                              <Eye className="h-4 w-4 text-green-600" />
-                            )}
-                          </Button>
+      {body}
 
-                          {/* 삭제 버튼 (AlertDialog) */}
-                          <AlertDialog>
-                            <AlertDialogTrigger asChild>
-                              <Button variant="ghost" size="sm">
-                                <Trash2 className="h-4 w-4 text-red-500" />
-                              </Button>
-                            </AlertDialogTrigger>
-                            <AlertDialogContent>
-                              <AlertDialogHeader>
-                                <AlertDialogTitle>리뷰를 삭제할까요?</AlertDialogTitle>
-                                <AlertDialogDescription>
-                                  "{review.title}" 리뷰를 삭제하면 되돌릴 수 없어요.
-                                </AlertDialogDescription>
-                              </AlertDialogHeader>
-                              <AlertDialogFooter>
-                                <AlertDialogCancel>취소</AlertDialogCancel>
-                                <AlertDialogAction
-                                  onClick={() => handleDelete(review.reviewId)}
-                                  className="bg-red-500 hover:bg-red-600"
-                                >
-                                  삭제
-                                </AlertDialogAction>
-                              </AlertDialogFooter>
-                            </AlertDialogContent>
-                          </AlertDialog>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                  {reviewList.length === 0 && (
-                    <TableRow>
-                      <TableCell
-                        colSpan={tableHeader.length}
-                        className="text-center py-8 text-muted-foreground"
-                      >
-                        검색 결과가 없습니다.
-                      </TableCell>
-                    </TableRow>
-                  )}
-                </TableBody>
-              </Table>
+      {totalPages > 1 ? (
+        <StatePager
+          page={page + 1}
+          pageSize={PAGE_SIZE}
+          total={totalElements}
+          onPage={(p) => setPage(p - 1)}
+        />
+      ) : null}
 
-              {/* 페이지네이션 */}
-              {totalPages > 1 && (
-                <div className="flex items-center justify-between mt-4 pt-3 border-t">
-                  <span className="text-xs text-muted-foreground">
-                    총 {totalElements}건 | {page + 1} / {totalPages} 페이지
-                  </span>
-                  <div className="flex items-center gap-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      disabled={page === 0}
-                      onClick={() => setPage((p) => Math.max(0, p - 1))}
-                    >
-                      <ChevronLeft className="h-4 w-4" />
-                      이전
-                    </Button>
-                    <span className="text-sm text-muted-foreground">
-                      {page + 1} / {totalPages}
-                    </span>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      disabled={page >= totalPages - 1}
-                      onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
-                    >
-                      다음
-                      <ChevronRight className="h-4 w-4" />
-                    </Button>
-                  </div>
-                </div>
-              )}
-            </>
-          )}
-        </CardContent>
-      </Card>
-    </div>
+      <ConfirmDialog
+        open={confirmOpen}
+        title="이 후기를 지울까요?"
+        description={
+          target
+            ? `「${target.title}」 후기가 사라지고 되돌릴 수 없어요.`
+            : undefined
+        }
+        confirmLabel="지우기"
+        destructive
+        busy={deleteMutation.isPending}
+        onConfirm={() => target && deleteMutation.mutate(target.reviewId)}
+        onCancel={() => setConfirmOpen(false)}
+      />
+
+      <Toast
+        open={toastOpen}
+        onClose={closeToast}
+        tone={toast.tone}
+      >
+        {toast.text}
+      </Toast>
+    </PageStack>
   );
 };
 
