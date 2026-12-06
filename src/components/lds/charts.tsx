@@ -1,5 +1,5 @@
 'use client'
-// 🔁 LDS 사본 — 원본 lumpen-admin/src/components/lds/(button.tsx 는 src/components/ui/button.tsx) · lds.css 1.19.0 · 어드민 브랜치 beb2dae(PR 150 · 승인 전) · 2026-12-06 복사(M-047). 고친 것: 단추 import 경로 · CSS 경로(styles/lds/)뿐 — 모양은 원본에서 고친다.
+// 🔁 LDS 사본 — 원본 lumpen-admin/src/components/lds/(button.tsx 는 src/components/ui/button.tsx) · lds.css 1.19.0 · 어드민 main 70e58f9 · 2026-12-06 복사(M-047). 고친 것: 단추 import 경로 · CSS 경로(styles/lds/)뿐 — 모양은 원본에서 고친다.
 // @ds-version 1.15.0 — LDS 차트(M-078 · 위키 lds §14-8): 숫자 칸 · 막대 · 선 · 나눔 막대(원 그래프 대신) + 표로 보기. 막대 음수 · 고르기(1.14.0 §14-13) · 기간 막대 · 묶음 · 쌓은 · 가로 막대 · 세로 표시선 · 점선 계열(1.15.0 §13-9).
 // 🔴 복붙 이식 대상: 외부 묶음 import 금지(차트 묶음 없이 SVG 로 그린다) · 색은 lds.css 토큰(--lds-chart-*)만.
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'

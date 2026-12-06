@@ -1,5 +1,5 @@
 'use client'
-// 🔁 LDS 사본 — 원본 lumpen-admin/src/components/lds/(button.tsx 는 src/components/ui/button.tsx) · lds.css 1.19.0 · 어드민 브랜치 beb2dae(PR 150 · 승인 전) · 2026-12-06 복사(M-047). 고친 것: 단추 import 경로 · CSS 경로(styles/lds/)뿐 — 모양은 원본에서 고친다.
+// 🔁 LDS 사본 — 원본 lumpen-admin/src/components/lds/(button.tsx 는 src/components/ui/button.tsx) · lds.css 1.19.0 · 어드민 main 70e58f9 · 2026-12-06 복사(M-047). 고친 것: 단추 import 경로 · CSS 경로(styles/lds/)뿐 — 모양은 원본에서 고친다.
 // @ds-version 1.11.0 — LDS 공통 부품 · 손이 닿는 것(M-087 · 위키 lds §14-9): 스위치 · 여러 줄 입력칸 · 파일 올리기 · 코드 보기 · 복사 · 비밀번호 칸 · 고르기 카드(M-088 §14-10) · 슬라이더(1.11.0 §13-9).
 // 🔴 복붙 이식 대상: 외부 util import 금지 · 색은 lds.css 시맨틱 토큰만.
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ChangeEvent, type CSSProperties, type DragEvent, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react'

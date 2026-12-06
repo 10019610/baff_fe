@@ -1,4 +1,4 @@
-// 🔁 LDS 사본 — 원본 lumpen-admin/src/components/lds/(button.tsx 는 src/components/ui/button.tsx) · lds.css 1.19.0 · 어드민 브랜치 beb2dae(PR 150 · 승인 전) · 2026-12-06 복사(M-047). 고친 것: 단추 import 경로 · CSS 경로(styles/lds/)뿐 — 모양은 원본에서 고친다.
+// 🔁 LDS 사본 — 원본 lumpen-admin/src/components/lds/(button.tsx 는 src/components/ui/button.tsx) · lds.css 1.19.0 · 어드민 main 70e58f9 · 2026-12-06 복사(M-047). 고친 것: 단추 import 경로 · CSS 경로(styles/lds/)뿐 — 모양은 원본에서 고친다.
 // @ds-version 1.10.0 — LDS 공통 부품(M-087 · 위키 lds §14-9): 빈 화면 · 로딩 뼈대 · 검색칸 · 거르기 칩 · 활동 기록 · 로그인 틀. 사진 칸 · 폰 미리보기 · 프로필 · 점 줄(1.10.0 §13-9).
 // 다른 웹 프로젝트 세 곳 이상이 쓰는데 LDS 에 없던 것. 서버 컴포넌트로 쓴다(상태 없음 · 주소가 상태).
 // 🔴 복붙 이식 대상: 외부 util import 금지(cn 번들) · 색은 lds.css 시맨틱 토큰만 · 링크는 linkAs 로 받는다.

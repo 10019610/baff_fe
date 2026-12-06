@@ -1,4 +1,4 @@
-// 🔁 LDS 사본 — 원본 lumpen-admin/src/components/lds/(button.tsx 는 src/components/ui/button.tsx) · lds.css 1.19.0 · 어드민 브랜치 beb2dae(PR 150 · 승인 전) · 2026-12-06 복사(M-047). 고친 것: 단추 import 경로 · CSS 경로(styles/lds/)뿐 — 모양은 원본에서 고친다.
+// 🔁 LDS 사본 — 원본 lumpen-admin/src/components/lds/(button.tsx 는 src/components/ui/button.tsx) · lds.css 1.19.0 · 어드민 main 70e58f9 · 2026-12-06 복사(M-047). 고친 것: 단추 import 경로 · CSS 경로(styles/lds/)뿐 — 모양은 원본에서 고친다.
 // @ds-version 1.16.0 — Lumpen Design System (LDS) 화면 패턴(1.1.0 M-074) · 입력 · 폼(1.2.0 M-078) · 섹션 · 상세 틀 · 목록 줄 옵션(1.10.0 M-088 §14-10) · 폼 묶음 · 글 칸(1.11.0 M-089) · 누르는 줄 · 줄 묶음(1.14.0 데스크 M-178 §14-13) · 숫자 · 시각 칸 · 표 줄 누르기 · 줄 톤 · 펼침 줄 · 두 줄 머리 · 히트맵 칸(1.16.0 §13-9). SSOT: lumpen-admin (위키 lds §10).
 // 화면 단위 조합 기준 — 목록 틀 · 상세 틀 · 작업 버튼 줄 · 입력 칸 · 배지.
 // 🔴 복붙 이식 대상: 외부 util import 금지(cn 번들) · 색은 lds.css 시맨틱 토큰만 · 서버 컴포넌트로 쓴다(상태 없음).

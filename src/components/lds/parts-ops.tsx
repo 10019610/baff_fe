@@ -1,5 +1,5 @@
 'use client'
-// 🔁 LDS 사본 — 원본 lumpen-admin/src/components/lds/(button.tsx 는 src/components/ui/button.tsx) · lds.css 1.19.0 · 어드민 브랜치 beb2dae(PR 150 · 승인 전) · 2026-12-06 복사(M-047). 고친 것: 단추 import 경로 · CSS 경로(styles/lds/)뿐 — 모양은 원본에서 고친다.
+// 🔁 LDS 사본 — 원본 lumpen-admin/src/components/lds/(button.tsx 는 src/components/ui/button.tsx) · lds.css 1.19.0 · 어드민 main 70e58f9 · 2026-12-06 복사(M-047). 고친 것: 단추 import 경로 · CSS 경로(styles/lds/)뿐 — 모양은 원본에서 고친다.
 // M-111 ops 묶음 화면용 LDS 부품 · 옵션 — 위키 lds §13-8. 마지막에 클과장이 본 파일들로 합친다.
 // 인박스 · 토스 데이터 · 광고수익 · QA 등록 화면이 쓰는데 LDS 에 없던 모양만. 화면은 이 부품 + 옵션으로만 짠다(§14-0-b).
 // 🔴 복붙 이식 대상: 외부 util import 금지(cn 번들) · 색은 lds.css 시맨틱 토큰만 · 데이터 색(앱 대표 색)만 값으로 받는다.
@@ -13,7 +13,7 @@ function cn(...inputs: ClassValue[]) {
   return clsx(inputs)
 }
 
-type LinkLike = ComponentType<{ href: string; className?: string; children?: ReactNode; onClick?: () => void; 'aria-current'?: 'page' }>
+type LinkLike = ComponentType<{ href: string; className?: string | undefined; children?: ReactNode; onClick?: (() => void) | undefined; 'aria-current'?: 'page' | undefined }>
 const A = 'a' as unknown as LinkLike
 
 /** 데이터 색(앱 대표 색 등)을 CSS 변수로만 넘긴다 — 화면이 색을 짓지 않게 */

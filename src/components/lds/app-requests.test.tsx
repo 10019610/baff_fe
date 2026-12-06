@@ -1,4 +1,4 @@
-// 🔁 LDS 사본 — 원본 lumpen-admin/src/components/lds/(button.tsx 는 src/components/ui/button.tsx) · lds.css 1.19.0 · 어드민 브랜치 beb2dae(PR 150 · 승인 전) · 2026-12-06 복사(M-047). 고친 것: 단추 import 경로 · CSS 경로(styles/lds/)뿐 — 모양은 원본에서 고친다.
+// 🔁 LDS 사본 — 원본 lumpen-admin/src/components/lds/(button.tsx 는 src/components/ui/button.tsx) · lds.css 1.19.0 · 어드민 main 70e58f9 · 2026-12-06 복사(M-047). 고친 것: 단추 import 경로 · CSS 경로(styles/lds/)뿐 — 모양은 원본에서 고친다.
 // @vitest-environment jsdom
 // §13-9 앱 어드민 요청 부품 1.19.0(나만그래 · 체인지업) — 숫자 · 시각 칸 · 표 줄 누르기 · 줄 톤 · 펼침 줄 · 두 줄 머리 · 히트맵 칸 · 링크 없는 목록 표 · 줄 작업 ·
 // 고르기 항목 막기 · 접기 알림 · 넓은 모달 · 슬라이더 · 사진 칸 · 폰 미리보기 · 프로필 · 점 줄 · 도는 아이콘 · 아이콘 셋.

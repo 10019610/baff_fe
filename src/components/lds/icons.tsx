@@ -1,4 +1,4 @@
-// 🔁 LDS 사본 — 원본 lumpen-admin/src/components/lds/(button.tsx 는 src/components/ui/button.tsx) · lds.css 1.19.0 · 어드민 브랜치 beb2dae(PR 150 · 승인 전) · 2026-12-06 복사(M-047). 고친 것: 단추 import 경로 · CSS 경로(styles/lds/)뿐 — 모양은 원본에서 고친다.
+// 🔁 LDS 사본 — 원본 lumpen-admin/src/components/lds/(button.tsx 는 src/components/ui/button.tsx) · lds.css 1.19.0 · 어드민 main 70e58f9 · 2026-12-06 복사(M-047). 고친 것: 단추 import 경로 · CSS 경로(styles/lds/)뿐 — 모양은 원본에서 고친다.
 // @ds-version 1.10.0 — LDS 아이콘(M-078 · 위키 lds §14-8) · 저장 · 방패 · 사람 더하기 · 도는 아이콘(1.10.0 §13-9). 그림은 lucide v0.577.0 에서 옮겨 담았다(ISC 허가 · https://lucide.dev/license).
 // 🔴 복붙 이식 대상: 외부 묶음 import 금지 · 색은 글자 색(currentColor)을 따른다.
 // 새 아이콘은 node_modules/lucide-react/dist/esm/icons/<이름>.js 의 __iconNode 를 그대로 옮겨 더한다.
