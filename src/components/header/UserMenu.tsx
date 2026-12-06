@@ -138,7 +138,7 @@ export default function UserMenu({ onProfileClick }: UserMenuProps) {
         {user.role === 'ADMIN' && (
           <DropdownMenuItem
             className="cursor-pointer"
-            onClick={() => navigate('/admin/dashboard')}
+            onClick={() => navigate('/admin/overview')}
           >
             <ShieldUser className="mr-2 h-4 w-4" />
             관리자

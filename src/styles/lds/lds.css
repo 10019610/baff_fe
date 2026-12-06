@@ -1,0 +1,1292 @@
+/* 🔁 LDS 사본 — 원본 lumpen-admin/src/styles/lds.css · lds.css 1.18.0 · 어드민 main d5bc7e0 · 2026-12-06 복사(M-047). 모양은 원본에서 고친다. */
+/* @ds-version 1.18.0 — Lumpen Design System (LDS). SSOT: lumpen-admin. Button 1.0.0 · 화면 패턴 1.1.0(M-074) · 입력 · 폼 · 표 1.2.0(M-078) · 공통 부품 9종 1.9.0(M-087) · QA 화면용 부품 · 옵션 1.10.0(M-088) · 데스크 장부용 1.14.0(M-178 §14-13) · 데스크 분석 · 입력 · 목적용 1.15.0(M-103 §14-14) · 작은 고르기 · 조밀한 줄 1.16.0(M-104 §14-14) · 문서 글 1.17.0(M-106 §14-15) · 어드민 전체 · 다른 앱 사본 옵션 1.18.0(M-111 §13-8 · §13-9) */
+:root {
+  /* 팔레트 — TDS 원본 (룸펜화 시 여기부터 교체) */
+  --lds-blue-500: #3182f6;  --lds-blue-600: #2272eb;  --lds-blue-50: #e8f3ff;
+  --lds-red-700:  #d22030;  --lds-red-500:  #f04452;  --lds-red-50:  #ffeeee;
+  --lds-grey-900: #191f28;  --lds-grey-800: #333d4b;  --lds-grey-700: #4e5968;
+  --lds-grey-600: #6b7684;  --lds-grey-500: #8b95a1;  --lds-grey-400: #b0b8c1;
+  --lds-grey-300: #d1d6db;  --lds-grey-200: #e5e8eb;  --lds-grey-100: #f2f4f6;
+  --lds-grey-50:  #f9fafb;
+  --lds-green-700: #0a7d3e; --lds-green-500: #03b26c; --lds-green-50: #f0faf6;
+  --lds-orange-500: #fe9800; --lds-orange-50: #fff3e0;
+
+  /* 시맨틱 — 컴포넌트는 이 레이어만 참조 */
+  --lds-button-primary-bg: var(--lds-blue-500);  --lds-button-primary-fg: #ffffff;
+  --lds-button-danger-bg:  var(--lds-red-500);   --lds-button-danger-fg:  #ffffff;
+  --lds-button-light-bg:   var(--lds-grey-100);  --lds-button-light-fg:   var(--lds-grey-900);
+  --lds-button-dark-bg:    var(--lds-grey-900);  --lds-button-dark-fg:    #ffffff;
+
+  --lds-button-disabled-opacity: 0.4;
+  --lds-button-pressed-opacity:  0.92;
+  --lds-button-pressed-scale:    0.96;
+  /* 옅은 · 글자 버튼(M-078 §14-7) — 글자는 바탕 위 4.5:1 이상(빨강은 진한 빨강 #d22030 · 4.7:1). 주 색 둘은 아래 :root, .lds-scope 블록 */
+  --lds-button-danger-weak-bg:  var(--lds-red-50);      --lds-button-danger-weak-fg:  var(--lds-red-700);
+  --lds-button-dark-weak-bg:    var(--lds-grey-100);    --lds-button-dark-weak-fg:    var(--lds-grey-900);
+  --lds-button-light-weak-bg:   var(--lds-grey-50);     --lds-button-light-weak-fg:   var(--lds-grey-700);
+  /* 차트(M-078 §14-8) — 계열 색 6 · 이 순서 고정(dataviz 검증기 이웃 쌍 통과 · 노랑 · 주황은 흰 바탕 3:1 미만 → 범례 · 표로 보기 필수) */
+  --lds-chart-1: #b0226b; --lds-chart-2: #257de0; --lds-chart-3: #f2a600;
+  --lds-chart-4: #00a888; --lds-chart-5: #6a4ce2; --lds-chart-6: #f47230;
+  --lds-chart-muted: var(--lds-grey-300);
+  --lds-chart-good: var(--lds-green-700); --lds-chart-bad: var(--lds-red-700);
+  /* 값의 오름 · 내림(데스크 M-177 · 위키 lds §14-12) — 🔴 한국식: 오름 = 빨강 · 내림 = 파랑. 해외 화면에 쓸 때 up · down 두 줄만 뒤집는다 */
+  --lds-price-up: #e42939; --lds-price-down: #1b64da;
+  --lds-price-up-1: #ffe4e6; --lds-price-up-2: #fdb4ba; --lds-price-up-3: #f06a75; --lds-price-up-4: #e42939;
+  --lds-price-down-1: #e3eeff; --lds-price-down-2: #a9cbff; --lds-price-down-3: #5a9bf6; --lds-price-down-4: #1b64da;
+  --lds-price-flat: #ffffff; --lds-price-unknown: var(--lds-grey-200);
+  --lds-button-hover-darken:     8%;
+  --lds-button-font-weight:      600;
+
+  /* 움직임 — 자연스러움 원칙(M-078 · 위키 lds §14-0): 들어올 때 > 나갈 때 · 작은 변화는 더 짧게 */
+  --lds-motion-enter:  240ms;
+  --lds-motion-exit:   180ms;
+  --lds-motion-small:  150ms;
+  --lds-ease-out:      cubic-bezier(0.22, 1, 0.36, 1);   /* 들어올 때 — 빨리 나와 천천히 멈춤 */
+  --lds-ease-in:       cubic-bezier(0.4, 0, 1, 1);       /* 나갈 때 — 천천히 떠나 빨리 사라짐 */
+
+  /* 시맨틱 — 화면 공통 역할(M-074) */
+  --lds-bg:              var(--lds-grey-100);
+  --lds-surface:         #ffffff;
+  --lds-surface-subtle:  var(--lds-grey-50);
+  --lds-text-strong:     var(--lds-grey-900);
+  --lds-text:            var(--lds-grey-800);
+  --lds-text-sub:        var(--lds-grey-700);
+  --lds-text-faint:      var(--lds-grey-500);
+  --lds-line:            var(--lds-grey-200);
+  --lds-line-strong:     var(--lds-grey-300);
+  --lds-accent:          var(--lds-blue-500);
+  --lds-accent-soft:     var(--lds-blue-50);
+  --lds-tone-neutral-fg: var(--lds-grey-700);   --lds-tone-neutral-bg: var(--lds-grey-100);
+  --lds-tone-info-fg:    var(--lds-blue-600);   --lds-tone-info-bg:    var(--lds-blue-50);
+  --lds-tone-positive-fg: var(--lds-green-500); --lds-tone-positive-bg: var(--lds-green-50);
+  --lds-tone-warning-fg: var(--lds-orange-500); --lds-tone-warning-bg: var(--lds-orange-50);
+  --lds-tone-danger-fg:  var(--lds-red-500);    --lds-tone-danger-bg:  var(--lds-red-50);
+  /* 스테이지 띠(§14-5) — 진한 주황 바탕 + 검은 글자(주황 글자는 연한 바탕에서 1.9:1 이라 못 읽는다) */
+  --lds-stage-bg: var(--lds-orange-500); --lds-stage-fg: var(--lds-grey-900);
+  --lds-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --lds-font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+
+  /* 크기 · 간격 · 둥글기 */
+  --lds-radius-card: 20px;
+  --lds-radius-field: 12px;
+  --lds-space-page: 16px;
+  --lds-field-height: 48px;
+  --lds-content-max: 760px;
+  --lds-list-max: 1100px;
+
+  /* 시안 축(M-074 §12) — 1.1.0 에 박혀 있던 값을 토큰으로 뺐다. 기본값 = 이전 값(토스형 그대로) */
+  --lds-font-heading: var(--lds-font-family);
+  --lds-font-section: var(--lds-font-heading); /* M-076 · 섹션 제목만 떼어 낼 때 */
+  --lds-radius-tab: 18px;
+  --lds-radius-badge: 6px;
+  --lds-radius-btn-small: 8px;
+  --lds-radius-btn-medium: 10px;
+  --lds-radius-btn-large: 14px;
+  --lds-radius-btn-xlarge: 16px;
+  --lds-tab-height: 36px;
+  --lds-row-pad-y: 14px;
+  --lds-row-pad-y-dense: 9px;
+  --lds-row-pad-x: 20px;
+  --lds-section-pad: 20px;
+  --lds-gap-list: 16px;
+  --lds-gap-detail: 12px;
+  --lds-size-title-page: 26px;
+  --lds-size-title-detail: 22px;
+  --lds-card-border-width: 0px;
+  --lds-card-shadow: none;
+  --lds-weight-heading: 700;
+  --lds-weight-section: var(--lds-weight-heading); /* M-076 · 섹션 제목만 떼어 낼 때 */
+  /* 글자 크기(M-074 · 글자 위계 질문 · 기본값 = 이전 숫자) */
+  --lds-size-section-title: 17px;
+  --lds-size-body: 15px;
+  --lds-size-row-title: 16px;
+  --lds-size-row-title-dense: 14px;
+  --lds-size-sub: 14px;
+  --lds-size-meta: 13px;
+  --lds-size-meta-dense: 12px;
+  --lds-pick-small-min: 76px;
+  --lds-pick-small-max: 144px;
+  --lds-prose-table-min: 480px;
+}
+
+/* ── base ── */
+.lds-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  box-sizing: border-box;
+  border: 0;
+  font-weight: var(--lds-button-font-weight);
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.05s ease, opacity 0.15s ease, background-color 0.15s ease;
+}
+.lds-btn__label { display: inline-flex; align-items: center; gap: 6px; }
+
+/* ── display ── */
+.lds-btn--inline { display: inline-flex; width: auto; }
+.lds-btn--block  { display: flex; width: 100%; }
+.lds-btn--full   { display: flex; width: 100%; }
+
+/* ── size (TDS 실측) ── */
+.lds-btn--small  { font-size: 13px; border-radius: var(--lds-radius-btn-small);  min-height: 32px; min-width: 52px; padding: 2px 10px; }
+.lds-btn--medium { font-size: 15px; border-radius: var(--lds-radius-btn-medium); min-height: 38px; min-width: 64px; padding: 2px 16px; }
+.lds-btn--large  { font-size: 17px; border-radius: var(--lds-radius-btn-large); min-height: 48px; min-width: 80px; padding: 2px 16px; }
+.lds-btn--xlarge { font-size: 17px; border-radius: var(--lds-radius-btn-xlarge); min-height: 56px; min-width: 96px; padding: 2px 28px; }
+.lds-btn--xlarge.lds-btn--inline { padding: 15px 28px; } /* TDS 예외 */
+
+/* ── color (fill) ── */
+.lds-btn--primary { background: var(--lds-button-primary-bg); color: var(--lds-button-primary-fg); }
+.lds-btn--danger  { background: var(--lds-button-danger-bg);  color: var(--lds-button-danger-fg); }
+.lds-btn--light   { background: var(--lds-button-light-bg);   color: var(--lds-button-light-fg); }
+.lds-btn--dark    { background: var(--lds-button-dark-bg);    color: var(--lds-button-dark-fg); }
+
+/* ── pressed (TDS scale) — disabled 제외 ── */
+.lds-btn:not(:disabled):not([aria-disabled="true"]):active {
+  transform: scale(var(--lds-button-pressed-scale));
+  opacity: var(--lds-button-pressed-opacity);
+}
+@media (prefers-reduced-motion: reduce) {
+  .lds-btn:not(:disabled):not([aria-disabled="true"]):active { transform: none; }
+}
+
+/* ── hover: LDS 고유 규칙(데스크톱만, disabled 제외) ── */
+@media (hover: hover) {
+  .lds-btn--primary:not(:disabled):not([aria-disabled="true"]):hover { background: color-mix(in srgb, var(--lds-button-primary-bg) calc(100% - var(--lds-button-hover-darken)), black); }
+  .lds-btn--danger:not(:disabled):not([aria-disabled="true"]):hover  { background: color-mix(in srgb, var(--lds-button-danger-bg)  calc(100% - var(--lds-button-hover-darken)), black); }
+  .lds-btn--light:not(:disabled):not([aria-disabled="true"]):hover   { background: color-mix(in srgb, var(--lds-button-light-bg)   calc(100% - var(--lds-button-hover-darken)), black); }
+  .lds-btn--dark:not(:disabled):not([aria-disabled="true"]):hover    { background: color-mix(in srgb, var(--lds-button-dark-bg)    calc(100% - var(--lds-button-hover-darken)), black); }
+}
+
+/* 주 색 옅은 토큰은 주 색(--lds-accent)을 따르므로 .lds-scope 안에서 다시 계산한다(:root 에 두면 파랑으로 굳는다 · 12-02 화면 확인에서 발견) */
+:root, .lds-scope { --lds-button-primary-weak-bg: var(--lds-accent-soft); --lds-button-primary-weak-fg: var(--lds-accent); }
+
+/* ── 모양: 옅은 · 글자(M-078 · 위키 lds §14-7) — 색 이름은 그대로, 바탕 · 글자만 바꾼다 ── */
+.lds-btn--weak.lds-btn--primary { background: var(--lds-button-primary-weak-bg); color: var(--lds-button-primary-weak-fg); }
+.lds-btn--weak.lds-btn--danger  { background: var(--lds-button-danger-weak-bg);  color: var(--lds-button-danger-weak-fg); }
+.lds-btn--weak.lds-btn--dark    { background: var(--lds-button-dark-weak-bg);    color: var(--lds-button-dark-weak-fg); }
+.lds-btn--weak.lds-btn--light   { background: var(--lds-button-light-weak-bg);   color: var(--lds-button-light-weak-fg); }
+.lds-btn--text { background: transparent; min-width: 0; }
+.lds-btn--text.lds-btn--primary { background: transparent; color: var(--lds-button-primary-weak-fg); }
+.lds-btn--text.lds-btn--danger  { background: transparent; color: var(--lds-button-danger-weak-fg); }
+.lds-btn--text.lds-btn--dark    { background: transparent; color: var(--lds-button-dark-weak-fg); }
+.lds-btn--text.lds-btn--light   { background: transparent; color: var(--lds-button-light-weak-fg); }
+@media (hover: hover) {
+  .lds-btn--weak.lds-btn--primary:not(:disabled):not([aria-disabled="true"]):hover { background: color-mix(in srgb, var(--lds-button-primary-weak-bg) calc(100% - var(--lds-button-hover-darken)), black); }
+  .lds-btn--weak.lds-btn--danger:not(:disabled):not([aria-disabled="true"]):hover  { background: color-mix(in srgb, var(--lds-button-danger-weak-bg)  calc(100% - var(--lds-button-hover-darken)), black); }
+  .lds-btn--weak.lds-btn--dark:not(:disabled):not([aria-disabled="true"]):hover    { background: color-mix(in srgb, var(--lds-button-dark-weak-bg)    calc(100% - var(--lds-button-hover-darken)), black); }
+  .lds-btn--weak.lds-btn--light:not(:disabled):not([aria-disabled="true"]):hover   { background: color-mix(in srgb, var(--lds-button-light-weak-bg)   calc(100% - var(--lds-button-hover-darken)), black); }
+  .lds-btn--text.lds-btn--primary:not(:disabled):not([aria-disabled="true"]):hover { background: var(--lds-button-primary-weak-bg); }
+  .lds-btn--text.lds-btn--danger:not(:disabled):not([aria-disabled="true"]):hover  { background: var(--lds-button-danger-weak-bg); }
+  .lds-btn--text.lds-btn--dark:not(:disabled):not([aria-disabled="true"]):hover,
+  .lds-btn--text.lds-btn--light:not(:disabled):not([aria-disabled="true"]):hover   { background: var(--lds-button-dark-weak-bg); }
+}
+
+/* ── disabled ── */
+.lds-btn:disabled,
+.lds-btn[aria-disabled="true"] { opacity: var(--lds-button-disabled-opacity); cursor: not-allowed; }
+
+/* ── loading ── */
+.lds-btn--loading { pointer-events: none; }
+.lds-btn--loading .lds-btn__label { visibility: hidden; } /* 너비 유지 */
+.lds-btn__spinner {
+  position: absolute;
+  width: 1em; height: 1em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: lds-btn-spin 0.6s linear infinite;
+}
+@keyframes lds-btn-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .lds-btn__spinner { animation-duration: 1.4s; } }
+
+/* ═════════ 화면 패턴 (M-074 · 1.1.0) ═════════ */
+
+/* ── 범위: 이 안에서만 LDS 글꼴 · 바탕 ── */
+.lds-scope {
+  font-family: var(--lds-font-family);
+  color: var(--lds-text);
+  background: var(--lds-bg);
+  letter-spacing: -0.01em;
+  -webkit-font-smoothing: antialiased;
+}
+.lds-scope *, .lds-scope *::before, .lds-scope *::after { box-sizing: border-box; }
+.lds-notice {
+  margin: 0 auto 12px; max-width: var(--lds-list-max);
+  padding: 10px 14px; border-radius: var(--lds-radius-field);
+  background: var(--lds-accent-soft); color: var(--lds-accent);
+  font-size: 14px; font-weight: 600;
+}
+
+/* ── 배지 ── */
+.lds-badge {
+  display: inline-flex; align-items: center; white-space: nowrap;
+  height: 24px; padding: 0 8px; border-radius: var(--lds-radius-badge);
+  font-size: 12px; font-weight: 600;
+}
+.lds-badge--neutral  { color: var(--lds-tone-neutral-fg);  background: var(--lds-tone-neutral-bg); }
+.lds-badge--info     { color: var(--lds-tone-info-fg);     background: var(--lds-tone-info-bg); }
+.lds-badge--positive { color: var(--lds-tone-positive-fg); background: var(--lds-tone-positive-bg); }
+.lds-badge--warning  { color: var(--lds-tone-warning-fg);  background: var(--lds-tone-warning-bg); }
+.lds-badge--danger   { color: var(--lds-tone-danger-fg);   background: var(--lds-tone-danger-bg); }
+.lds-badge--accent   { color: var(--lds-accent);           background: var(--lds-accent-soft); } /* 앱 고유 상태(게시됨 · 활성) — §13-9 */
+
+/* ── 목록 틀 ── */
+.lds-list { margin: 0 auto; max-width: var(--lds-list-max); display: flex; flex-direction: column; gap: var(--lds-gap-list); }
+.lds-page-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.lds-page-head__title { margin: 0; font-family: var(--lds-font-heading); font-size: var(--lds-size-title-page); font-weight: var(--lds-weight-heading); line-height: 1.3; color: var(--lds-text-strong); }
+.lds-page-head > .lds-back { flex-basis: 100%; margin-bottom: -8px; } /* 등록 · 편집 화면 뒤로 가기(§13-9) */
+.lds-page-head__title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.lds-page-head__desc { margin: 4px 0 0; font-size: var(--lds-size-body); color: var(--lds-text-sub); }
+.lds-page-head__actions { display: flex; gap: 8px; }
+.lds-tabs { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+.lds-tabs::-webkit-scrollbar { display: none; }
+.lds-tab {
+  display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0;
+  height: var(--lds-tab-height); padding: 0 14px; border-radius: var(--lds-radius-tab);
+  font-size: 15px; font-weight: 600; text-decoration: none;
+  color: var(--lds-text-sub); background: var(--lds-surface);
+}
+.lds-tab[aria-current="page"] { color: var(--lds-surface); background: var(--lds-text-strong); }
+.lds-tab__count { font-weight: 500; opacity: 0.7; }
+.lds-card { background: var(--lds-surface); border-radius: var(--lds-radius-card); border: var(--lds-card-border-width) solid var(--lds-line); box-shadow: var(--lds-card-shadow); }
+.lds-list__body { margin: 0; padding: 4px 0; list-style: none; }
+.lds-list__empty { margin: 0; padding: 40px 20px; text-align: center; font-size: var(--lds-size-body); color: var(--lds-text-faint); }
+.lds-row {
+  display: flex; align-items: center; gap: 12px;
+  padding: var(--lds-row-pad-y) var(--lds-row-pad-x); text-decoration: none; color: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+.lds-list__body > li + li .lds-row { border-top: 1px solid var(--lds-line); }
+@media (hover: hover) { .lds-row:hover { background: var(--lds-surface-subtle); } }
+.lds-row:active { background: var(--lds-bg); }
+.lds-row__main { flex: 1; min-width: 0; }
+.lds-row__title { margin: 0; font-size: var(--lds-size-row-title); font-weight: 600; color: var(--lds-text-strong); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lds-row__meta { margin: 2px 0 0; font-size: var(--lds-size-meta); color: var(--lds-text-faint); overflow-wrap: anywhere; } /* 보조 줄은 접어 다 보인다 — 폰에서 경과일이 「…」로 잘렸다(M-077) */
+.lds-row__trailing { flex-shrink: 0; }
+
+/* ── 상세 틀 ── */
+/* 🆕 M-182 width 100% · min-width 0 — 자동 여백이 늘이기를 끄면 넓은 표 폭만큼 틀이 커져 폰 화면이 축소됐다 */
+.lds-detail { margin: 0 auto; width: 100%; min-width: 0; max-width: var(--lds-content-max); display: flex; flex-direction: column; gap: var(--lds-gap-detail); }
+.lds-detail__head { padding: calc(var(--lds-section-pad) + 4px) var(--lds-section-pad) var(--lds-section-pad); }
+.lds-detail__eyebrow { margin: 0 0 6px; font-size: var(--lds-size-meta); font-weight: 600; color: var(--lds-text-faint); }
+.lds-detail__title { margin: 0; font-family: var(--lds-font-heading); font-size: var(--lds-size-title-detail); font-weight: var(--lds-weight-heading); line-height: 1.4; color: var(--lds-text-strong); word-break: keep-all; }
+.lds-detail__sub { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; font-size: var(--lds-size-sub); color: var(--lds-text-sub); }
+.lds-section { padding: var(--lds-section-pad); }
+.lds-section__title { margin: 0; font-family: var(--lds-font-section); font-size: var(--lds-size-section-title); font-weight: var(--lds-weight-section); color: var(--lds-text-strong); }
+.lds-section__body { display: flex; flex-direction: column; gap: 12px; font-size: var(--lds-size-body); line-height: 1.6; color: var(--lds-text); }
+/* 섹션 안 부품 사이 간격은 섹션이 정한다(화면에서 간격을 꾸미지 않게 · §14-0-b 규칙 4) */
+.lds-section__body p { margin: 0; }
+.lds-section__body ul, .lds-section__body ol { margin: 0; padding-left: 20px; }
+.lds-section__body ul { list-style: disc; }
+.lds-section__body ol { list-style: decimal; }
+.lds-section__body li::marker { color: var(--lds-text-faint); }
+.lds-section__body li + li { margin-top: 6px; }
+
+/* ── 작업 버튼 줄: 화면 아래 고정 · 주 버튼은 맨 오른쪽(폰 = 맨 아래 넓게) ── */
+.lds-action-bar {
+  position: sticky; bottom: 0; z-index: 10;
+  margin-top: 4px;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  background: var(--lds-surface);
+  border-top: 1px solid var(--lds-line);
+  border-radius: var(--lds-radius-card) var(--lds-radius-card) 0 0;
+  box-shadow: 0 -4px 16px color-mix(in srgb, var(--lds-text-strong) 6%, transparent);
+}
+.lds-action-bar__note { margin: 0 0 10px; font-size: var(--lds-size-meta); color: var(--lds-text-sub); }
+.lds-action-bar__buttons { display: flex; gap: 8px; }
+.lds-action-bar__secondary { display: flex; gap: 8px; flex: 1; }
+.lds-action-bar__secondary > *, .lds-action-bar__primary > * { width: 100%; }
+.lds-action-bar__primary { flex: 2; }
+@media (min-width: 640px) {
+  .lds-action-bar__buttons { justify-content: flex-end; }
+  .lds-action-bar__secondary, .lds-action-bar__primary { flex: 0 0 auto; }
+  .lds-action-bar__secondary > *, .lds-action-bar__primary > * { width: auto; min-width: 120px; }
+}
+
+/* ── 입력 칸 ── */
+.lds-form { display: flex; flex-direction: column; gap: 20px; }
+.lds-form--compact { gap: 12px; } /* 카드 안 작은 폼(M-089) */
+.lds-field { display: flex; flex-direction: column; gap: 8px; }
+.lds-field__label { font-size: var(--lds-size-sub); font-weight: 600; color: var(--lds-text-sub); }
+.lds-field__help { margin: 0; font-size: var(--lds-size-meta); color: var(--lds-text-faint); }
+.lds-field__error { margin: 0; font-size: var(--lds-size-meta); color: var(--lds-tone-danger-fg); }
+.lds-input, .lds-select {
+  width: 100%; height: var(--lds-field-height); padding: 0 16px;
+  border: 1px solid var(--lds-line-strong); border-radius: var(--lds-radius-field);
+  background: var(--lds-surface); color: var(--lds-text-strong);
+  font: inherit; font-size: 16px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.lds-select { appearance: none; padding-right: 40px; background-image: linear-gradient(45deg, transparent 50%, var(--lds-text-faint) 50%), linear-gradient(135deg, var(--lds-text-faint) 50%, transparent 50%); background-position: calc(100% - 22px) 50%, calc(100% - 16px) 50%; background-size: 6px 6px; background-repeat: no-repeat; }
+.lds-input::placeholder { color: var(--lds-text-faint); }
+.lds-input:focus, .lds-select:focus { outline: none; border-color: var(--lds-accent); box-shadow: 0 0 0 3px var(--lds-accent-soft); }
+.lds-field--invalid .lds-input, .lds-field--invalid .lds-select { border-color: var(--lds-tone-danger-fg); }
+.lds-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.lds-link { color: var(--lds-accent); font-weight: 600; text-decoration: none; }
+@media (hover: hover) { .lds-link:hover { text-decoration: underline; } }
+.lds-summary { margin: 0; font-size: var(--lds-size-sub); color: var(--lds-text-sub); }
+
+/* ── 입력 · 폼 묶음 (1.2.0 · M-078 · 위키 lds §14-2) ── */
+.lds-field__optional { margin-left: 6px; font-weight: 500; color: var(--lds-text-faint); }
+.lds-form-grid { display: grid; grid-template-columns: 1fr; gap: 20px; }
+@media (min-width: 768px) { .lds-form-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.lds-input:disabled, .lds-select:disabled, .lds-textarea:disabled { background: var(--lds-surface-subtle); color: var(--lds-text-faint); cursor: not-allowed; }
+/* 금액 칸 — 오른쪽 정렬 · 숫자 폭 고정 · 칸 안 오른쪽 단위 */
+.lds-amount { position: relative; }
+.lds-amount .lds-input { text-align: right; font-variant-numeric: tabular-nums; padding-right: 40px; }
+.lds-amount__unit { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); font-size: 15px; color: var(--lds-text-sub); pointer-events: none; }
+/* 긴 글 */
+.lds-textarea {
+  width: 100%; min-height: calc(var(--lds-field-height) * 2); padding: 12px 16px; resize: vertical;
+  border: 1px solid var(--lds-line-strong); border-radius: var(--lds-radius-field);
+  background: var(--lds-surface); color: var(--lds-text-strong); font: inherit; font-size: 16px; line-height: 1.5;
+}
+.lds-textarea::placeholder { color: var(--lds-text-faint); }
+.lds-textarea:focus { outline: none; border-color: var(--lds-accent); box-shadow: 0 0 0 3px var(--lds-accent-soft); }
+.lds-field--invalid .lds-textarea { border-color: var(--lds-tone-danger-fg); }
+/* 체크 — 22px 둥근 네모 · 고르면 주 색 */
+.lds-check { display: inline-flex; align-items: center; gap: 10px; font-size: 15px; color: var(--lds-text); cursor: pointer; }
+.lds-check input {
+  appearance: none; flex-shrink: 0; width: 22px; height: 22px; margin: 0; position: relative;
+  border: 1.5px solid var(--lds-line-strong); border-radius: 6px; background: var(--lds-surface); cursor: pointer;
+}
+.lds-check input:checked { background: var(--lds-accent); border-color: var(--lds-accent); }
+.lds-check input:checked::after {
+  content: ""; position: absolute; left: 7px; top: 3px; width: 5px; height: 10px;
+  border: solid var(--lds-surface); border-width: 0 2px 2px 0; transform: rotate(45deg);
+}
+.lds-check input:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--lds-accent-soft); }
+/* 둘 중 고르기 — 알약 모양 칸 버튼(라디오 · 스크립트 없음) */
+/* 칸은 늘 같은 폭(1fr) — 좁은 자리(섹션 오른쪽)에선 가장 긴 글자 폭 × 칸 수로 넓어진다. 예전 flex:1 은 글자가 칸보다 길면 그 칸만 커져 알약과 어긋났다(M-096) */
+.lds-segmented { position: relative; display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; width: 100%; padding: 3px; gap: 2px; border-radius: 999px; background: var(--lds-surface-subtle); }
+.lds-segmented label { position: relative; z-index: 1; min-width: 0; }
+.lds-segmented input { position: absolute; opacity: 0; pointer-events: none; }
+.lds-segmented label > span {
+  display: flex; align-items: center; justify-content: center; height: 40px; padding: 0 12px; border-radius: 999px;
+  font-size: 15px; font-weight: 500; color: var(--lds-text-sub); cursor: pointer; white-space: nowrap;
+  transition: color var(--lds-motion-small) var(--lds-ease-out);
+}
+.lds-segmented input:checked + span { color: var(--lds-text-strong); font-weight: 700; }
+.lds-segmented input:focus-visible + span { box-shadow: 0 0 0 3px var(--lds-accent-soft); }
+/* 흰 알약 — 고른 칸으로 미끄러진다(§14-0 · 순간이동 금지). 칸 폭 = (안쪽 폭 - 사이 간격) / 칸 수 */
+.lds-segmented__thumb {
+  position: absolute; top: 3px; bottom: 3px; left: 3px;
+  width: calc((100% - 6px - (var(--lds-seg-n, 2) - 1) * 2px) / var(--lds-seg-n, 2));
+  border-radius: 999px; background: var(--lds-surface); box-shadow: 0 1px 3px var(--lds-line-strong);
+  transition: transform var(--lds-motion-enter) var(--lds-ease-out), opacity var(--lds-motion-small) var(--lds-ease-out);
+}
+.lds-segmented:not(:has(input:checked)) .lds-segmented__thumb { opacity: 0; }
+.lds-segmented:has(label:nth-of-type(2) input:checked) .lds-segmented__thumb { transform: translateX(calc(100% + 2px)); }
+.lds-segmented:has(label:nth-of-type(3) input:checked) .lds-segmented__thumb { transform: translateX(calc((100% + 2px) * 2)); }
+.lds-segmented:has(label:nth-of-type(4) input:checked) .lds-segmented__thumb { transform: translateX(calc((100% + 2px) * 3)); }
+.lds-segmented:has(label:nth-of-type(5) input:checked) .lds-segmented__thumb { transform: translateX(calc((100% + 2px) * 4)); }
+@media (prefers-reduced-motion: reduce) { .lds-segmented__thumb { transition: opacity var(--lds-motion-small) var(--lds-ease-out); } }
+/* 줄 묶음(LineGroup · §14-13) — 줄마다 옅은 면 · 넓은 화면 한 줄(열 = --lds-line-cols + 빼기) · 폰은 stack(쌓기) · wrap(한 줄 · 좁으면 끝 칸만 아랫줄) */
+.lds-line-group { --lds-line-remove: 36px; }
+.lds-lines, .lds-section__body .lds-lines { display: flex; flex-direction: column; gap: 8px; list-style: none; margin: 0; padding: 0; }
+.lds-section__body .lds-lines > li + li { margin-top: 0; }
+.lds-line { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 12px; border-radius: var(--lds-radius-field); background: var(--lds-surface-subtle); }
+.lds-line__cell { min-width: 0; }
+.lds-line__cell[data-align="end"], .lds-line-head > [data-align="end"] { text-align: right; justify-content: flex-end; }
+/* 폰 stack: 첫 줄 = 첫 칸 + 빼기 · 나머지 칸은 두 칸 너비로 쌓음(분개) */
+.lds-lines--stack .lds-line > * { grid-column: 1 / -1; }
+.lds-lines--stack .lds-line > .lds-line__cell:first-child { grid-column: 1; grid-row: 1; }
+.lds-lines--stack .lds-line > .lds-line__remove { grid-column: 2; grid-row: 1; }
+/* 폰 wrap: 묶음 폭 340px 이상이면 한 줄(폰 열 너비) · 더 좁으면 마지막 칸 + 빼기만 아랫줄 */
+.lds-line-group { container-type: inline-size; }
+.lds-lines--wrap .lds-line { grid-template-columns: var(--lds-line-cols-lead); }
+.lds-lines--wrap .lds-line > .lds-line__cell:last-of-type { grid-row: 2; grid-column: 1 / -2; }
+.lds-lines--wrap .lds-line > .lds-line__remove { grid-row: 2; grid-column: -2 / -1; justify-self: end; }
+@container (min-width: 340px) {
+  .lds-lines--wrap .lds-line { grid-template-columns: var(--lds-line-cols-phone) var(--lds-line-remove); }
+  .lds-lines--wrap .lds-line > .lds-line__cell:last-of-type, .lds-lines--wrap .lds-line > .lds-line__remove { grid-row: auto; grid-column: auto; }
+}
+@media (min-width: 768px) {
+  .lds-line, .lds-lines--wrap .lds-line { grid-template-columns: var(--lds-line-cols) var(--lds-line-remove); }
+  .lds-lines--stack .lds-line > *, .lds-lines--stack .lds-line > .lds-line__cell:first-child, .lds-lines--stack .lds-line > .lds-line__remove,
+  .lds-lines--wrap .lds-line > .lds-line__cell:last-of-type, .lds-lines--wrap .lds-line > .lds-line__remove { grid-column: auto; grid-row: auto; justify-self: auto; }
+}
+.lds-line-head { display: none; }
+@media (min-width: 768px) {
+  .lds-line-head { display: grid; grid-template-columns: var(--lds-line-cols) var(--lds-line-remove); gap: 10px; padding: 0 12px 4px; font-size: var(--lds-size-meta); font-weight: 600; color: var(--lds-text-faint); }
+}
+.lds-line-group__foot { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; margin-top: 12px; }
+/* 합계 줄 */
+.lds-total { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 16px; padding: 12px 4px 0; font-size: 15px; color: var(--lds-text-sub); font-variant-numeric: tabular-nums; }
+.lds-total strong { color: var(--lds-text-strong); font-weight: 700; }
+.lds-icon-btn {
+  display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border: 0; border-radius: 999px;
+  background: transparent; color: var(--lds-text-faint); font-size: 20px; line-height: 1; cursor: pointer;
+}
+.lds-icon-btn:disabled { cursor: not-allowed; opacity: 0.6; }
+
+/* ── 표 묶음 (1.2.0 · M-078 · 위키 lds §14-3) ── */
+.lds-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: var(--lds-size-body); color: var(--lds-text); }
+.lds-table th {
+  position: sticky; top: 0; z-index: 1; padding: 10px 16px; text-align: left; white-space: nowrap;
+  background: var(--lds-surface-subtle); font-size: var(--lds-size-meta); font-weight: 600; color: var(--lds-text-sub);
+}
+.lds-table th:first-child { border-top-left-radius: var(--lds-radius-field); }
+.lds-table th:last-child { border-top-right-radius: var(--lds-radius-field); }
+.lds-table td { padding: 14px 16px; border-top: 1px solid var(--lds-line); vertical-align: middle; }
+.lds-table tbody tr:first-child td { border-top: 0; }
+.lds-table .lds-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lds-table td.lds-strong { font-weight: 600; color: var(--lds-text-strong); }
+.lds-table td.lds-faint { color: var(--lds-text-faint); white-space: nowrap; }
+.lds-table tfoot td { border-top: 2px solid var(--lds-line-strong); font-weight: 700; color: var(--lds-text-strong); }
+/* 목록형 — 줄 전체가 링크(첫 칸 링크를 줄 크기로 늘림) · 폰에서는 목록 줄로 접음 */
+.lds-table--list tbody tr { position: relative; }
+.lds-table__link { color: inherit; text-decoration: none; }
+.lds-table__link::after { content: ""; position: absolute; inset: 0; }
+@media (hover: hover) { .lds-table--list tbody tr:hover td { background: var(--lds-surface-subtle); } }
+.lds-table-list__wide { display: none; padding: 8px; }
+.lds-table-list__narrow { display: block; }
+@media (min-width: 768px) { .lds-table-list__wide { display: block; } .lds-table-list__narrow { display: none; } }
+/* 보고서형 — 폰에서도 표 그대로 가로로 밀고 첫 칸 고정 */
+.lds-table-scroll { overflow-x: auto; padding: 8px; -webkit-overflow-scrolling: touch; }
+.lds-table--report th:first-child, .lds-table--report td:first-child { position: sticky; left: 0; z-index: 2; background: var(--lds-surface); box-shadow: -8px 0 0 var(--lds-surface); }
+/* ↑ 그림자로 스크롤 칸 왼쪽 여백(8px)까지 덮는다 — 고정 칸은 여백 안쪽에 붙어서 밀린 숫자가 그 틈으로 비쳤다(M-096) */
+.lds-table--report th:first-child { background: var(--lds-surface-subtle); z-index: 3; }
+.lds-table--report td, .lds-table--report th { white-space: nowrap; }
+/* 거르기 줄 */
+.lds-filter { display: flex; flex-direction: column; gap: 10px; }
+@media (min-width: 768px) { .lds-filter { flex-direction: row; flex-wrap: wrap; align-items: center; } .lds-filter > .lds-search { flex: 1; min-width: 200px; } }
+.lds-filter__range { display: flex; align-items: center; gap: 6px; color: var(--lds-text-faint); }
+.lds-filter__range .lds-input, .lds-filter__range .lds-pick { flex: 1; min-width: 0; }
+@media (min-width: 768px) { .lds-filter .lds-select, .lds-filter__pick { width: auto; min-width: 180px; } .lds-filter__range .lds-input, .lds-filter__range .lds-pick { flex: 0 0 200px; } }
+.lds-filter__buttons { display: flex; gap: 8px; }
+/* 검색 칸 — 돋보기(그림 파일 없이) */
+.lds-search { position: relative; }
+.lds-search .lds-input { padding-left: 42px; }
+.lds-search::before {
+  content: ""; position: absolute; left: 16px; top: 50%; width: 12px; height: 12px; margin-top: -8px;
+  border: 2px solid var(--lds-text-faint); border-radius: 50%; pointer-events: none;
+}
+.lds-search::after {
+  content: ""; position: absolute; left: 27px; top: 50%; width: 2px; height: 6px; margin-top: 2px;
+  background: var(--lds-text-faint); transform: rotate(-45deg); pointer-events: none;
+}
+/* 쪽 넘기기 */
+.lds-pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 4px 4px 0; }
+.lds-pager__count { margin: 0; font-size: var(--lds-size-sub); color: var(--lds-text-sub); font-variant-numeric: tabular-nums; }
+.lds-pager__pages { display: flex; gap: 4px; }
+.lds-pager__page {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 36px; height: 36px; padding: 0 10px;
+  border-radius: 999px; font-size: var(--lds-size-sub); color: var(--lds-text-sub); text-decoration: none;
+}
+.lds-pager__page[aria-current="page"] { background: var(--lds-text-strong); color: var(--lds-surface); font-weight: 700; }
+.lds-pager__page[aria-disabled="true"] { color: var(--lds-text-faint); pointer-events: none; }
+@media (hover: hover) { .lds-pager__page:not([aria-current]):hover { background: var(--lds-surface-subtle); } }
+.lds-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.lds-num-strong { font-weight: 700; color: var(--lds-text-strong); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* ── 고르기 창 — 드롭다운 · 달력 (1.2.0 · M-078 · 위키 lds §14-4) ── */
+.lds-pick { position: relative; }
+.lds-pick__trigger {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  width: 100%; height: var(--lds-field-height); padding: 0 16px;
+  border: 1px solid var(--lds-line-strong); border-radius: var(--lds-radius-field);
+  background: var(--lds-surface); color: var(--lds-text-strong);
+  font: inherit; font-size: 16px; text-align: left; cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.lds-pick__trigger:focus-visible, .lds-pick__trigger[aria-expanded="true"] { outline: none; border-color: var(--lds-accent); box-shadow: 0 0 0 3px var(--lds-accent-soft); }
+.lds-pick__trigger:disabled { background: var(--lds-surface-subtle); color: var(--lds-text-faint); cursor: not-allowed; }
+.lds-field--invalid .lds-pick__trigger { border-color: var(--lds-tone-danger-fg); }
+.lds-pick__value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 좁은 칸(폰 거르기 줄의 날짜 두 칸)은 짧은 날짜 — 컨테이너는 단추에만(시트의 fixed 위치를 가두지 않게) */
+.lds-pick__trigger { container-type: inline-size; }
+@container (max-width: 220px) {
+  .lds-pick__value[data-short] { font-size: 0; }
+  .lds-pick__value[data-short]::after { content: attr(data-short); font-size: 16px; }
+}
+.lds-pick__placeholder { color: var(--lds-text-faint); }
+/* 한 가지 화살표 — 가는 V · 열리면 뒤집힘(드롭다운 · 달력 · 선택 상자 모두) */
+.lds-chevron {
+  flex-shrink: 0; width: 9px; height: 9px; margin: 0 3px;
+  border: solid var(--lds-text-sub); border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-2px) rotate(45deg); transition: transform var(--lds-motion-small) var(--lds-ease-out);
+}
+.lds-pick__trigger[aria-expanded="true"] .lds-chevron { transform: translateY(2px) rotate(-135deg); }
+.lds-pick__backdrop { display: none; }
+.lds-pick__panel {
+  position: absolute; z-index: 50; top: calc(100% + 6px); left: 0; min-width: 100%; max-height: 320px; overflow-y: auto;
+  padding: 6px; border: 1px solid var(--lds-line); border-radius: var(--lds-radius-card);
+  background: var(--lds-surface); box-shadow: 0 12px 32px rgba(2, 32, 71, 0.12);
+}
+.lds-pick__panel--calendar { width: 320px; max-height: none; padding: 12px; }
+.lds-pick__title { display: none; margin: 0; }
+/* 움직임(§14-0) — 넓은 화면 카드: 칸에서 살짝 내려오며 나타남 · 닫힐 때 거꾸로 */
+@keyframes lds-drop-in { from { opacity: 0; transform: translateY(-6px); } }
+@keyframes lds-drop-out { to { opacity: 0; transform: translateY(-6px); } }
+@keyframes lds-sheet-in { from { transform: translateY(100%); } }
+@keyframes lds-sheet-out { to { transform: translateY(100%); } }
+@keyframes lds-fade-in { from { opacity: 0; } }
+@keyframes lds-fade-out { to { opacity: 0; } }
+.lds-pick__panel[data-state="open"] { animation: lds-drop-in var(--lds-motion-enter) var(--lds-ease-out); }
+.lds-pick__panel[data-state="closing"] { animation: lds-drop-out var(--lds-motion-exit) var(--lds-ease-in) forwards; pointer-events: none; }
+@media (max-width: 639px) {
+  .lds-pick__backdrop { display: block; position: fixed; inset: 0; z-index: 49; background: rgba(0, 0, 0, 0.4); }
+  .lds-pick__panel {
+    position: fixed; top: auto; left: 0; right: 0; bottom: 0; width: auto; min-width: 0; max-height: 70vh;
+    padding: 8px 12px calc(16px + env(safe-area-inset-bottom)); border: 0; border-radius: 24px 24px 0 0;
+  }
+  .lds-pick__panel--calendar { width: auto; }
+  /* 폰 바텀시트 — 아래에서 스르륵 올라오고, 닫힐 때 내려감 · 배경은 같은 시간에 서서히 */
+  .lds-pick__panel[data-state="open"] { animation: lds-sheet-in var(--lds-motion-enter) var(--lds-ease-out); }
+  .lds-pick__panel[data-state="closing"] { animation: lds-sheet-out var(--lds-motion-exit) var(--lds-ease-in) forwards; }
+  .lds-pick__backdrop[data-state="open"] { animation: lds-fade-in var(--lds-motion-enter) var(--lds-ease-out); }
+  .lds-pick__backdrop[data-state="closing"] { animation: lds-fade-out var(--lds-motion-exit) var(--lds-ease-in) forwards; pointer-events: none; }
+  .lds-pick__title { display: block; padding: 14px 8px 10px; font-size: var(--lds-size-section-title); font-weight: 700; color: var(--lds-text-strong); }
+}
+/* 동작 줄이기 설정 — 미끄러짐 없이 서서히만 */
+@media (prefers-reduced-motion: reduce) {
+  .lds-pick__panel[data-state="open"] { animation-name: lds-fade-in; }
+  .lds-pick__panel[data-state="closing"] { animation-name: lds-fade-out; }
+}
+.lds-pick__list { list-style: none; margin: 0; padding: 0; outline: none; }
+.lds-pick__group { padding: 12px 12px 4px; font-size: 12px; font-weight: 600; color: var(--lds-text-faint); }
+.lds-pick__option {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 0 12px;
+  border-radius: 10px; font-size: 15px; color: var(--lds-text); cursor: pointer;
+}
+@media (max-width: 639px) { .lds-pick__option { min-height: 52px; font-size: 16px; } }
+.lds-pick__option[data-active] { background: var(--lds-surface-subtle); }
+.lds-pick__option[aria-selected="true"] { color: var(--lds-accent); font-weight: 700; }
+.lds-pick__option[aria-selected="true"]::after {
+  content: ""; flex-shrink: 0; width: 5px; height: 10px; margin-right: 4px;
+  border: solid var(--lds-accent); border-width: 0 2px 2px 0; transform: rotate(45deg);
+}
+/* 달력 */
+.lds-cal__head { display: flex; align-items: center; justify-content: space-between; padding: 0 0 8px; }
+.lds-cal__month { margin: 0; font-size: 16px; font-weight: 700; color: var(--lds-text-strong); }
+.lds-cal__nav { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border: 0; border-radius: 999px; background: transparent; cursor: pointer; }
+.lds-cal__nav:hover, .lds-cal__nav:focus-visible { background: var(--lds-surface-subtle); outline: none; }
+.lds-cal__nav--prev .lds-chevron { transform: rotate(135deg); }
+.lds-cal__nav--next .lds-chevron { transform: rotate(-45deg); }
+.lds-cal__week, .lds-cal__grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
+.lds-cal__week { padding-bottom: 4px; text-align: center; font-size: 12px; font-weight: 600; color: var(--lds-text-faint); }
+.lds-cal__day {
+  display: flex; align-items: center; justify-content: center; aspect-ratio: 1; min-height: 36px; border: 0; border-radius: 999px;
+  background: transparent; font: inherit; font-size: 15px; color: var(--lds-text); font-variant-numeric: tabular-nums; cursor: pointer;
+}
+.lds-cal__day:hover, .lds-cal__day:focus-visible { background: var(--lds-surface-subtle); outline: none; }
+.lds-cal__day[data-today] { box-shadow: inset 0 0 0 1.5px var(--lds-line-strong); }
+.lds-cal__day[aria-pressed="true"] { background: var(--lds-accent); color: var(--lds-surface); font-weight: 700; box-shadow: none; }
+.lds-cal__foot { display: flex; justify-content: space-between; padding-top: 8px; }
+.lds-cal__text-btn { height: 36px; padding: 0 10px; border: 0; border-radius: 999px; background: transparent; font: inherit; font-size: 14px; font-weight: 600; color: var(--lds-accent); cursor: pointer; }
+.lds-cal__text-btn--sub { color: var(--lds-text-sub); }
+.lds-cal__text-btn:disabled { color: var(--lds-text-faint); cursor: not-allowed; background: transparent; }
+/* 마지막 날(max) 뒤 — 흐리게 · 못 누름(키보드로는 지나간다) */
+.lds-cal__day[aria-disabled="true"] { color: var(--lds-text-faint); opacity: 0.45; cursor: not-allowed; }
+.lds-cal__day[aria-disabled="true"]:hover { background: transparent; }
+.lds-cal__text-btn:hover, .lds-cal__text-btn:focus-visible { background: var(--lds-surface-subtle); outline: none; }
+
+/* ── 공통 틀(M-078 · 위키 lds §14-5) — 틀 · 왼쪽 메뉴 · 폰 머리말 · 서랍 · 스테이지 띠 · 알림 · 잠깐 알림 ── */
+/* 폭은 틀 폭으로 가른다(컨테이너 쿼리) — 견본 액자 안에서도 실제 화면과 같은 모양 */
+.lds-shell { container: lds-shell / inline-size; display: flex; flex-direction: column; height: 100%; min-height: 0; background: var(--lds-bg); }
+.lds-scope--viewport { height: 100vh; height: 100dvh; } /* LumpenScope viewport(§13-9) — 감싸기가 틀 바깥일 때 */
+.lds-shell--viewport { height: 100vh; height: 100dvh; }
+.lds-shell__body { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.lds-shell__top {
+  position: relative; z-index: 2; flex-shrink: 0; display: grid; grid-template-columns: 44px 1fr 44px; align-items: center;
+  height: 56px; padding: 0 6px; background: var(--lds-surface); border-bottom: 1px solid var(--lds-line);
+}
+.lds-shell__title { overflow: hidden; text-align: center; white-space: nowrap; text-overflow: ellipsis; font-size: var(--lds-size-row-title); font-weight: 700; color: var(--lds-text-strong); }
+.lds-shell__menu-btn {
+  display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: var(--lds-radius-field);
+  background: transparent; color: var(--lds-text-strong); cursor: pointer;
+}
+.lds-shell__menu-btn:hover { background: var(--lds-surface-subtle); }
+.lds-shell__menu-btn:focus-visible { outline: 2px solid var(--lds-accent); outline-offset: 2px; }
+.lds-burger { position: relative; width: 18px; height: 14px; border-block: 2px solid currentColor; box-sizing: border-box; }
+.lds-burger::after { content: ""; position: absolute; left: 0; right: 0; top: 4px; border-top: 2px solid currentColor; }
+.lds-shell__side { display: none; }
+.lds-shell__main { flex: 1; min-width: 0; min-height: 0; overflow-y: auto; padding: 20px var(--lds-space-page) 32px; }
+.lds-shell__backdrop { position: absolute; inset: 0; z-index: 10; background: rgba(0, 0, 0, 0.4); }
+.lds-shell__drawer {
+  position: absolute; z-index: 11; top: 0; bottom: 0; left: 0; display: flex; width: min(288px, 84%);
+  background: var(--lds-surface); box-shadow: 8px 0 32px rgba(2, 32, 71, 0.12);
+}
+/* 움직임(§14-0) — 서랍은 왼쪽에서 스르륵 · 닫힐 때 거꾸로 · 배경은 서서히 */
+@keyframes lds-drawer-in { from { transform: translateX(-100%); } }
+@keyframes lds-drawer-out { to { transform: translateX(-100%); } }
+.lds-shell__drawer[data-state="open"] { animation: lds-drawer-in var(--lds-motion-enter) var(--lds-ease-out); }
+.lds-shell__drawer[data-state="closing"] { animation: lds-drawer-out var(--lds-motion-exit) var(--lds-ease-in) forwards; pointer-events: none; }
+.lds-shell__backdrop[data-state="open"] { animation: lds-fade-in var(--lds-motion-enter) var(--lds-ease-out); }
+.lds-shell__backdrop[data-state="closing"] { animation: lds-fade-out var(--lds-motion-exit) var(--lds-ease-in) forwards; pointer-events: none; }
+@container lds-shell (min-width: 900px) {
+  .lds-shell__body { flex-direction: row; }
+  .lds-shell__top, .lds-shell__drawer, .lds-shell__backdrop { display: none; }
+  .lds-shell__side { display: flex; flex-shrink: 0; width: 248px; border-right: 1px solid var(--lds-line); background: var(--lds-surface); }
+  .lds-shell__main { padding: 32px 40px 48px; }
+}
+
+.lds-nav { display: flex; flex-direction: column; width: 100%; min-height: 0; }
+.lds-nav__brand { display: flex; align-items: baseline; gap: 6px; padding: 22px 20px 10px; }
+/* 브랜드 그림(로고 파일) — 정사각 파일의 가운데 띠만 보이게 자른다(M-111 · 대표 「로고는 유지」) */
+.lds-nav__mark { display: block; width: 160px; height: 40px; margin: 0 -8px 0 -14px; object-fit: cover; object-position: center; }
+.lds-nav__brand:has(.lds-nav__mark) { align-items: center; padding-top: 18px; }
+.lds-login__mark { display: block; width: 200px; height: 52px; margin: 0 0 12px -18px; object-fit: cover; object-position: center; }
+.lds-nav__logo { font-family: var(--lds-font-heading); font-size: 24px; color: var(--lds-text-strong); }
+.lds-nav__sub { font-size: var(--lds-size-meta); font-weight: 600; color: var(--lds-text-faint); }
+.lds-nav__scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 0 12px 12px; }
+.lds-nav__group { margin: 18px 12px 6px; font-size: 12px; font-weight: 700; color: var(--lds-text-faint); }
+.lds-nav__list, .lds-nav__sublist { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.lds-nav__sublist { margin: 2px 0 4px; padding-left: 28px; }
+.lds-nav__link {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 0 12px;
+  border: 0; border-radius: var(--lds-radius-field); background: transparent; color: var(--lds-text);
+  font: inherit; font-size: 15px; text-align: left; text-decoration: none; cursor: pointer;
+  transition: background var(--lds-motion-small) var(--lds-ease-out);
+}
+.lds-nav__sublist .lds-nav__link { min-height: 40px; font-size: 14px; }
+.lds-nav__link:hover { background: var(--lds-surface-subtle); }
+.lds-nav__link:focus-visible { outline: 2px solid var(--lds-accent); outline-offset: -2px; }
+.lds-nav__link[aria-current="page"] { background: var(--lds-accent-soft); color: var(--lds-accent); font-weight: 700; }
+.lds-nav__link[aria-expanded="true"] .lds-chevron { transform: translateY(2px) rotate(-135deg); }
+.lds-nav__icon { display: grid; place-items: center; flex-shrink: 0; width: 18px; height: 18px; color: var(--lds-text-faint); }
+.lds-nav__link[aria-current="page"] .lds-nav__icon { color: inherit; }
+.lds-nav__label { flex: 1; min-width: 0; }
+.lds-nav__foot { padding: 12px; border-top: 1px solid var(--lds-line); }
+.lds-user { display: flex; align-items: center; gap: 10px; padding: 4px; }
+.lds-user__avatar { display: grid; place-items: center; flex-shrink: 0; width: 36px; height: 36px; border-radius: 50%; background: var(--lds-accent-soft); color: var(--lds-accent); font-weight: 700; }
+.lds-user__text { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+.lds-user__name { font-size: var(--lds-size-sub); font-weight: 700; color: var(--lds-text-strong); }
+.lds-user__role { font-size: var(--lds-size-meta); color: var(--lds-text-faint); }
+
+/* 스테이지 띠 — 주황(라즈베리는 「누르세요」 색이라 환경 표시에 쓰지 않는다) */
+.lds-stage {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 8px; min-height: 32px; padding: 4px 12px;
+  background: var(--lds-stage-bg); color: var(--lds-stage-fg); font-size: var(--lds-size-meta); font-weight: 700; text-align: center;
+}
+.lds-stage__commit { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 500; }
+
+/* 알림 — 톤 넷 · 연한 바탕 · 왼쪽 동그라미 */
+.lds-callout { display: flex; gap: 10px; padding: 14px 16px; border-radius: var(--lds-radius-field); background: var(--lds-tone-info-bg); }
+.lds-callout__dot { flex-shrink: 0; width: 8px; height: 8px; margin-top: 7px; border-radius: 50%; background: var(--lds-tone-info-fg); }
+.lds-callout__text { min-width: 0; }
+.lds-callout__title { margin: 0; font-size: var(--lds-size-body); font-weight: 700; color: var(--lds-text-strong); }
+.lds-callout__body { margin-top: 2px; font-size: var(--lds-size-sub); line-height: 1.55; color: var(--lds-text-sub); }
+.lds-callout__action { margin-top: 8px; font-size: var(--lds-size-sub); font-weight: 700; }
+/* 링크는 톤 색이 아니라 진한 글자 + 밑줄 — 주황 · 빨강 글자는 연한 바탕에서 4.5:1 이 안 나온다 */
+.lds-callout__action :is(a, button) { padding: 0; border: 0; background: none; color: var(--lds-text-strong); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.lds-callout--positive { background: var(--lds-tone-positive-bg); }
+.lds-callout--positive .lds-callout__dot { background: var(--lds-tone-positive-fg); }
+.lds-callout--warning { background: var(--lds-tone-warning-bg); }
+.lds-callout--warning .lds-callout__dot { background: var(--lds-tone-warning-fg); }
+.lds-callout--danger { background: var(--lds-tone-danger-bg); }
+.lds-callout--danger .lds-callout__dot { background: var(--lds-tone-danger-fg); }
+
+/* 잠깐 알림 — 작업 버튼 줄 위 가운데 · 아래에서 올라오고 내려가며 사라짐 */
+.lds-toast-zone {
+  position: fixed; left: 0; right: 0; bottom: calc(96px + env(safe-area-inset-bottom)); z-index: 60;
+  display: flex; justify-content: center; padding: 0 16px; pointer-events: none;
+}
+.lds-toast {
+  max-width: 420px; padding: 14px 22px; border-radius: 999px; background: var(--lds-button-dark-bg); color: var(--lds-button-dark-fg);
+  font-size: var(--lds-size-sub); font-weight: 600; box-shadow: 0 12px 32px rgba(2, 32, 71, 0.2);
+}
+@keyframes lds-toast-in { from { opacity: 0; transform: translateY(16px); } }
+@keyframes lds-toast-out { to { opacity: 0; transform: translateY(16px); } }
+.lds-toast[data-state="open"] { animation: lds-toast-in var(--lds-motion-enter) var(--lds-ease-out); }
+.lds-toast[data-state="closing"] { animation: lds-toast-out var(--lds-motion-exit) var(--lds-ease-in) forwards; }
+@media (prefers-reduced-motion: reduce) {
+  .lds-shell__drawer[data-state="open"], .lds-toast[data-state="open"] { animation-name: lds-fade-in; }
+  .lds-shell__drawer[data-state="closing"], .lds-toast[data-state="closing"] { animation-name: lds-fade-out; }
+}
+
+/* ── 접기 · 모달(M-078 · 위키 lds §14-6) ── */
+/* 접기 — 몸은 높이째 스르륵(grid 0fr ↔ 1fr) · 접힌 몸은 inert */
+.lds-disclosure { overflow: hidden; }
+.lds-disclosure__head {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 56px; padding: 0 var(--lds-section-pad);
+  border: 0; background: transparent; color: var(--lds-text-strong); font: inherit; text-align: left; cursor: pointer;
+  transition: background var(--lds-motion-small) var(--lds-ease-out);
+}
+/* 손가락으로 누른 뒤 회색이 남지 않게 — 마우스가 있는 화면에서만(M-089 · 대표 「회색.흰색배경이 부자연스러움」) */
+@media (hover: hover) { .lds-disclosure__head:hover { background: var(--lds-surface-subtle); } }
+.lds-disclosure__head:focus-visible { outline: 2px solid var(--lds-accent); outline-offset: -2px; }
+.lds-disclosure__title { flex: 1; min-width: 0; font-family: var(--lds-font-section); font-size: var(--lds-size-section-title); font-weight: var(--lds-weight-section); }
+.lds-disclosure__summary { font-size: var(--lds-size-sub); color: var(--lds-text-faint); }
+.lds-disclosure__head[aria-expanded="true"] .lds-chevron { transform: translateY(2px) rotate(-135deg); }
+.lds-disclosure__panel { display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--lds-motion-enter) var(--lds-ease-out); }
+.lds-disclosure[data-open] .lds-disclosure__panel { grid-template-rows: 1fr; }
+.lds-disclosure__clip { min-height: 0; overflow: hidden; }
+.lds-disclosure__body { padding: 4px var(--lds-section-pad) var(--lds-section-pad); }
+
+/* 모달 — 넓은 화면 = 가운데 카드(살짝 커지며) · 폰 = 아래 시트(고르기 창과 같은 움직임) */
+.lds-modal { position: fixed; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; padding: 24px; }
+.lds-modal__backdrop { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.4); }
+.lds-modal__panel {
+  position: relative; width: 100%; max-width: 440px; max-height: calc(100dvh - 48px); overflow-y: auto; padding: 28px 24px 20px;
+  border-radius: 24px; background: var(--lds-surface); box-shadow: 0 24px 64px rgba(2, 32, 71, 0.2); outline: none;
+}
+.lds-modal__title { margin: 0; font-size: 20px; font-weight: 700; line-height: 1.4; color: var(--lds-text-strong); }
+.lds-modal__desc { margin: 8px 0 0; font-size: var(--lds-size-body); line-height: 1.6; color: var(--lds-text-sub); }
+.lds-modal__body { margin-top: 20px; }
+.lds-modal__actions { display: grid; grid-auto-columns: 1fr; grid-auto-flow: column; gap: 8px; margin-top: 24px; }
+@keyframes lds-pop-in { from { opacity: 0; transform: scale(0.96); } }
+@keyframes lds-pop-out { to { opacity: 0; transform: scale(0.96); } }
+.lds-modal__panel[data-state="open"] { animation: lds-pop-in var(--lds-motion-enter) var(--lds-ease-out); }
+.lds-modal__panel[data-state="closing"] { animation: lds-pop-out var(--lds-motion-exit) var(--lds-ease-in) forwards; pointer-events: none; }
+.lds-modal__backdrop[data-state="open"] { animation: lds-fade-in var(--lds-motion-enter) var(--lds-ease-out); }
+.lds-modal__backdrop[data-state="closing"] { animation: lds-fade-out var(--lds-motion-exit) var(--lds-ease-in) forwards; pointer-events: none; }
+@media (max-width: 639px) {
+  .lds-modal { align-items: flex-end; padding: 0; }
+  .lds-modal__panel { max-width: none; max-height: 85dvh; padding: 24px 20px calc(16px + env(safe-area-inset-bottom)); border-radius: 24px 24px 0 0; }
+  .lds-modal__panel[data-state="open"] { animation-name: lds-sheet-in; }
+  .lds-modal__panel[data-state="closing"] { animation-name: lds-sheet-out; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lds-disclosure__panel { transition: none; }
+  .lds-modal__panel[data-state="open"] { animation-name: lds-fade-in; }
+  .lds-modal__panel[data-state="closing"] { animation-name: lds-fade-out; }
+}
+
+/* ── 밑줄 탭(M-078 · 위키 lds §14-7) — 같은 화면 안 구역 바꾸기 · 고른 탭 밑 막대가 미끄러진다 ── */
+.lds-utabs__list { position: relative; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--lds-line); }
+.lds-utabs__list::-webkit-scrollbar { display: none; }
+.lds-utabs__tab {
+  flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px; height: 48px; padding: 0 12px;
+  border: 0; background: transparent; color: var(--lds-text-sub); font: inherit; font-size: 16px; font-weight: 500;
+  white-space: nowrap; cursor: pointer; transition: color var(--lds-motion-small) var(--lds-ease-out);
+}
+.lds-utabs__tab:hover { color: var(--lds-text-strong); }
+.lds-utabs__tab[aria-selected="true"] { color: var(--lds-text-strong); font-weight: 700; }
+.lds-utabs__tab:focus-visible { outline: 2px solid var(--lds-accent); outline-offset: -4px; border-radius: 8px; }
+.lds-utabs__count { font-size: var(--lds-size-meta); font-weight: 600; color: var(--lds-text-faint); }
+.lds-utabs__bar {
+  position: absolute; left: 0; bottom: 0; height: 2px; width: var(--lds-utabs-w, 0); border-radius: 2px;
+  background: var(--lds-text-strong); transform: translateX(var(--lds-utabs-x, 0));
+  transition: transform var(--lds-motion-enter) var(--lds-ease-out), width var(--lds-motion-enter) var(--lds-ease-out);
+}
+.lds-utabs__panel { padding-top: 16px; }
+@media (prefers-reduced-motion: reduce) { .lds-utabs__bar { transition: none; } }
+
+/* ── 아이콘(M-078 · 위키 lds §14-8) ── */
+.lds-icon { flex-shrink: 0; vertical-align: middle; }
+
+/* ── 차트(M-078 · 위키 lds §14-8) — 막대 · 선은 SVG, 글자는 글자 토큰(계열 색으로 칠하지 않는다) ── */
+.lds-chart { margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.lds-chart__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.lds-chart__title { font-size: 15px; font-weight: 700; color: var(--lds-text-strong); }
+.lds-chart__plot { position: relative; width: 100%; touch-action: pan-y; }
+.lds-chart__plot svg { display: block; overflow: visible; }
+.lds-chart__grid line { stroke: var(--lds-line); stroke-width: 1; }
+.lds-chart__grid text, .lds-chart__x { font-size: 12px; fill: var(--lds-text-faint); font-variant-numeric: tabular-nums; }
+.lds-chart__value { font-size: 12px; font-weight: 700; fill: var(--lds-text-strong); }
+.lds-chart__end { font-size: 12px; font-weight: 600; fill: var(--lds-text); }
+.lds-chart__hit { fill: transparent; }
+/* 막대 고르기(§14-13) — 누를 수 있는 막대 · 키보드 초점은 그 칸 배경 */
+.lds-chart__pick { cursor: pointer; outline: none; }
+.lds-chart__pick:focus-visible .lds-chart__hit { fill: var(--lds-surface-subtle); }
+.lds-chart__cross { stroke: var(--lds-line-strong); stroke-width: 1; }
+.lds-chart__ref line { stroke: var(--lds-text-faint); stroke-width: 1.5; stroke-dasharray: 4 4; } /* 🆕 §14-12 기준선 */
+.lds-chart__ref text { font-size: 12px; fill: var(--lds-text-sub); font-variant-numeric: tabular-nums; }
+.lds-chart__dot { stroke: var(--lds-surface); stroke-width: 2; }
+.lds-chart__tip {
+  position: absolute; transform: translate(-50%, calc(-100% - 8px)); z-index: 2; pointer-events: none;
+  display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 10px; white-space: nowrap;
+  background: var(--lds-button-dark-bg); color: var(--lds-button-dark-fg); font-size: 13px; font-variant-numeric: tabular-nums;
+}
+.lds-chart__tip-row { display: inline-flex; align-items: center; gap: 6px; }
+.lds-chart__legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; padding: 0; list-style: none; font-size: 13px; color: var(--lds-text-sub); }
+.lds-chart__legend li { display: inline-flex; align-items: center; gap: 6px; }
+.lds-chart__legend--rows { flex-direction: column; gap: 0; }
+.lds-chart__legend--rows li { justify-content: space-between; min-height: 36px; border-bottom: 1px solid var(--lds-line); font-size: 14px; color: var(--lds-text); }
+.lds-chart__legend-name { flex: 1; }
+.lds-chart__swatch { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+.lds-chart__table { margin-top: 4px; }
+
+/* 나눔 막대 — 높이 28 · 칸 사이 2px 흰 틈 · 몫은 칸 안(좁으면 안 씀) */
+.lds-seg { display: flex; gap: 2px; height: 28px; }
+.lds-seg__part {
+  min-width: 2px; display: flex; align-items: center; padding: 0 8px; border-radius: 4px; overflow: visible;
+  font-size: 12px; font-weight: 700; color: var(--lds-text-strong); font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.lds-seg__part--light-text { color: var(--lds-surface); }
+
+/* 숫자 칸 */
+.lds-stat { display: flex; flex-direction: column; gap: 4px; }
+.lds-stat__label { margin: 0; font-size: var(--lds-size-meta); font-weight: 600; color: var(--lds-text-sub); }
+.lds-stat__value { margin: 0; font-size: 28px; font-weight: 700; line-height: 1.2; color: var(--lds-text-strong); }
+.lds-stat__delta { margin: 0; font-size: var(--lds-size-meta); font-weight: 600; color: var(--lds-text-sub); }
+.lds-stat__delta--good { color: var(--lds-chart-good); }
+.lds-stat__delta--bad { color: var(--lds-chart-bad); }
+
+/* ── 공통 부품 9종 (1.9.0 · M-087 · 위키 lds §14-9) ── */
+/* 빈 화면 — 카드 안 가운데 · 회색 동그라미 아이콘 · 굵은 한 줄 · 설명 · 행동 하나 */
+.lds-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 40px 20px; text-align: center; }
+.lds-empty__icon { display: inline-flex; align-items: center; justify-content: center; width: 56px; height: 56px; margin-bottom: 4px; border-radius: 50%; background: var(--lds-surface-subtle); color: var(--lds-text-faint); }
+.lds-empty__title { margin: 0; font-size: 17px; font-weight: 700; color: var(--lds-text-strong); word-break: keep-all; }
+.lds-empty__desc { margin: 0; max-width: 320px; font-size: var(--lds-size-sub); line-height: 1.5; color: var(--lds-text-sub); word-break: keep-all; }
+.lds-empty__action { margin-top: 8px; }
+
+/* 로딩 뼈대 — 빛이 왼쪽에서 오른쪽으로 천천히(1.4초) · 동작 줄이기면 멈춘 회색 */
+.lds-skel { display: flex; flex-direction: column; gap: 12px; }
+.lds-skel__card { display: flex; flex-direction: column; gap: 14px; padding: 20px; border-radius: var(--lds-radius-card); background: var(--lds-surface); }
+.lds-skel__row { display: flex; flex-direction: column; gap: 8px; padding-bottom: 14px; border-bottom: 1px solid var(--lds-line); }
+.lds-skel__row:last-child { padding-bottom: 0; border-bottom: 0; }
+.lds-skel--table .lds-skel__row { flex-direction: row; }
+.lds-skel__bar {
+  display: block; height: 14px; width: 100%; border-radius: 7px;
+  background: linear-gradient(90deg, var(--lds-surface-subtle) 0%, var(--lds-line) 50%, var(--lds-surface-subtle) 100%);
+  background-size: 200% 100%; animation: lds-skel-shine 1.4s ease-in-out infinite;
+}
+.lds-skel__bar--main { width: 62%; height: 16px; }
+.lds-skel__bar--sub { width: 38%; height: 12px; }
+.lds-skel__bar--head { height: 20px; }
+.lds-skel__bar--meta { width: 80px; height: 12px; }
+.lds-skel__bar--title { width: 55%; height: 26px; border-radius: 9px; }
+.lds-skel--table .lds-skel__bar--main { width: 100%; }
+@keyframes lds-skel-shine { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+@media (prefers-reduced-motion: reduce) { .lds-skel__bar { animation: none; background: var(--lds-line); } }
+
+/* 검색칸 — 높이 48 · 왼쪽 돋보기 · 글이 있으면 오른쪽 지우기 */
+.lds-searchbox { position: relative; display: flex; align-items: center; }
+.lds-searchbox__icon { position: absolute; left: 14px; display: inline-flex; color: var(--lds-text-faint); pointer-events: none; }
+.lds-searchbox__input {
+  width: 100%; height: var(--lds-field-height); padding: 0 44px 0 44px; appearance: none;
+  border: 1px solid var(--lds-line-strong); border-radius: var(--lds-radius-field);
+  background: var(--lds-surface); color: var(--lds-text-strong); font: inherit; font-size: 16px;
+  transition: border-color var(--lds-motion-small) var(--lds-ease-out), box-shadow var(--lds-motion-small) var(--lds-ease-out);
+}
+.lds-searchbox__input::-webkit-search-cancel-button { appearance: none; }
+.lds-searchbox__input::placeholder { color: var(--lds-text-faint); }
+.lds-searchbox__input:focus { outline: none; border-color: var(--lds-accent); box-shadow: 0 0 0 3px var(--lds-accent-soft); }
+.lds-searchbox__clear {
+  position: absolute; right: 8px; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px;
+  border-radius: 50%; color: var(--lds-text-sub); background: var(--lds-surface-subtle);
+}
+
+/* 거르기 칩 — 높이 36 알약 · 고른 칩 진한 바탕 · 넘치면 옆으로 밀기 */
+.lds-fchips { display: flex; align-items: center; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px 0; }
+.lds-fchips::-webkit-scrollbar { display: none; }
+.lds-fchip {
+  flex-shrink: 0; display: inline-flex; align-items: center; gap: 4px; height: 36px; padding: 0 14px; border-radius: 18px;
+  background: var(--lds-tone-neutral-bg); color: var(--lds-text); font-size: 14px; font-weight: 600; text-decoration: none; white-space: nowrap;
+  transition: background var(--lds-motion-small) var(--lds-ease-out), color var(--lds-motion-small) var(--lds-ease-out);
+  -webkit-tap-highlight-color: transparent;
+}
+.lds-fchip--on { background: var(--lds-button-dark-bg); color: var(--lds-button-dark-fg); }
+.lds-fchip__count { font-weight: 500; opacity: 0.7; font-variant-numeric: tabular-nums; }
+.lds-fchips__clear { flex-shrink: 0; padding: 0 8px; font-size: 14px; font-weight: 600; color: var(--lds-text-sub); text-decoration: none; }
+
+/* 스위치 — 폭 52 · 높이 32 · 동그라미가 미끄러짐(240ms) */
+.lds-switch-row { display: flex; align-items: center; gap: 16px; min-height: 56px; }
+.lds-switch-row__text { flex: 1; min-width: 0; }
+.lds-switch-row__label { display: block; font-size: 16px; font-weight: 600; color: var(--lds-text-strong); }
+.lds-switch-row__desc { margin: 2px 0 0; font-size: var(--lds-size-sub); color: var(--lds-text-sub); }
+.lds-switch-row--disabled { opacity: 0.5; }
+.lds-switch {
+  position: relative; flex-shrink: 0; width: 52px; height: 32px; padding: 0; border: 0; border-radius: 16px; cursor: pointer;
+  background: var(--lds-line-strong); transition: background var(--lds-motion-enter) var(--lds-ease-out);
+}
+.lds-switch[aria-checked="true"] { background: var(--lds-accent); }
+.lds-switch:disabled { cursor: not-allowed; }
+.lds-switch:focus-visible { outline: 3px solid var(--lds-accent-soft); outline-offset: 2px; }
+.lds-switch__knob {
+  position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; background: var(--lds-surface);
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--lds-text-strong) 25%, transparent);
+  transition: transform var(--lds-motion-enter) var(--lds-ease-out);
+}
+.lds-switch[aria-checked="true"] .lds-switch__knob { transform: translateX(20px); }
+@media (prefers-reduced-motion: reduce) { .lds-switch, .lds-switch__knob { transition: none; } }
+
+/* 여러 줄 입력칸 — 쓰는 만큼 늘어남 · 글자 수 */
+.lds-textarea-wrap { display: flex; flex-direction: column; gap: 6px; }
+.lds-textarea--grow { resize: none; min-height: 0; overflow-y: hidden; }
+.lds-textarea--over { border-color: var(--lds-tone-danger-fg); }
+.lds-textarea__count { margin: 0; align-self: flex-end; font-size: 13px; color: var(--lds-text-faint); font-variant-numeric: tabular-nums; }
+.lds-textarea__count--over { color: var(--lds-tone-danger-fg); font-weight: 600; }
+
+/* 비밀번호 칸 — 오른쪽 눈 */
+.lds-password { position: relative; }
+.lds-password .lds-input { padding-right: 52px; }
+.lds-password__eye {
+  position: absolute; right: 6px; top: 50%; transform: translateY(-50%); display: inline-flex; align-items: center; justify-content: center;
+  width: 40px; height: 40px; border: 0; border-radius: 10px; background: transparent; color: var(--lds-text-sub); cursor: pointer;
+}
+
+/* 파일 올리기 — 점선 상자 · 끌고 오면 주 색 · 아래 목록 */
+.lds-drop-wrap { display: flex; flex-direction: column; gap: 12px; }
+.lds-drop {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 120px; padding: 20px; text-align: center; cursor: pointer;
+  border: 2px dashed var(--lds-line-strong); border-radius: var(--lds-radius-field); background: var(--lds-surface-subtle); color: var(--lds-text-faint);
+  transition: border-color var(--lds-motion-small) var(--lds-ease-out), background var(--lds-motion-small) var(--lds-ease-out);
+}
+.lds-drop--over { border-color: var(--lds-accent); background: var(--lds-accent-soft); color: var(--lds-accent); }
+.lds-drop:focus-within { border-color: var(--lds-accent); }
+.lds-drop__title { font-size: 15px; font-weight: 600; color: var(--lds-text-strong); }
+.lds-drop__rule { font-size: 13px; color: var(--lds-text-sub); }
+.lds-drop__input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.lds-drop__list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.lds-drop__item { display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: var(--lds-radius-field); background: var(--lds-surface-subtle); }
+.lds-drop__thumb { flex-shrink: 0; width: 64px; height: 64px; border-radius: 10px; object-fit: cover; background: var(--lds-surface); }
+.lds-drop__thumb--file { display: inline-flex; align-items: center; justify-content: center; color: var(--lds-text-faint); }
+.lds-drop__info { flex: 1; min-width: 0; }
+.lds-drop__name { margin: 0; font-size: 15px; font-weight: 600; color: var(--lds-text-strong); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lds-drop__meta { margin: 2px 0 0; font-size: 13px; color: var(--lds-text-sub); }
+.lds-drop__item--bad .lds-drop__meta { color: var(--lds-tone-danger-fg); font-weight: 600; }
+.lds-drop__remove {
+  flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px;
+  border: 0; border-radius: 50%; background: transparent; color: var(--lds-text-sub); cursor: pointer;
+}
+
+/* 코드 보기 · 복사 — 옅은 면 · 고정폭 13 · 8줄 접기 · 옆으로 밀기 */
+.lds-code { margin: 0; border-radius: var(--lds-radius-field); background: var(--lds-surface-subtle); overflow: hidden; }
+.lds-code__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px 6px 16px; border-bottom: 1px solid var(--lds-line); }
+.lds-code__title { font-size: 13px; font-weight: 700; color: var(--lds-text-sub); }
+.lds-code__pre { margin: 0; padding: 14px 16px; overflow-x: auto; font-family: var(--lds-font-mono); font-size: 13px; line-height: 1.6; color: var(--lds-text-strong); white-space: pre; tab-size: 2; }
+.lds-code__pre:focus-visible { outline: 2px solid var(--lds-accent); outline-offset: -2px; }
+.lds-code__more { display: block; width: 100%; height: 40px; border: 0; border-top: 1px solid var(--lds-line); background: transparent; font: inherit; font-size: 14px; font-weight: 600; color: var(--lds-accent); cursor: pointer; }
+.lds-copy {
+  display: inline-flex; align-items: center; gap: 4px; height: 32px; padding: 0 10px; border: 0; border-radius: 8px;
+  background: transparent; font: inherit; font-size: 13px; font-weight: 600; color: var(--lds-text-sub); cursor: pointer;
+  transition: color var(--lds-motion-small) var(--lds-ease-out);
+}
+@media (hover: hover) { .lds-copy:hover { background: var(--lds-line); } }
+.lds-copy--done { color: var(--lds-tone-positive-fg); }
+
+/* 활동 기록 — 왼쪽 세로 선 + 점 · 날짜 머리 · 오른쪽 시간 */
+.lds-timeline { display: flex; flex-direction: column; gap: 16px; }
+.lds-timeline__day { margin: 0 0 4px; font-size: 13px; font-weight: 700; color: var(--lds-text-faint); }
+.lds-timeline__list { margin: 0; padding: 0; list-style: none; }
+.lds-timeline__item { position: relative; display: flex; align-items: flex-start; gap: 12px; padding: 10px 0 10px 24px; }
+.lds-timeline__item::before { content: ""; position: absolute; left: 5px; top: 0; bottom: 0; width: 2px; background: var(--lds-line); }
+.lds-timeline__item:first-child::before { top: 16px; }
+.lds-timeline__item:last-child::before { bottom: calc(100% - 16px); }
+.lds-timeline__item:only-child::before { display: none; }
+.lds-timeline__dot { position: absolute; left: 0; top: 12px; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--lds-surface); background: var(--lds-tone-neutral-fg); }
+.lds-timeline__dot--info { background: var(--lds-tone-info-fg); }
+.lds-timeline__dot--positive { background: var(--lds-tone-positive-fg); }
+.lds-timeline__dot--warning { background: var(--lds-tone-warning-fg); }
+.lds-timeline__dot--danger { background: var(--lds-tone-danger-fg); }
+.lds-timeline__body { flex: 1; min-width: 0; }
+.lds-timeline__title { margin: 0; font-size: 15px; font-weight: 600; color: var(--lds-text-strong); word-break: keep-all; }
+.lds-timeline__meta { margin: 2px 0 0; font-size: 13px; color: var(--lds-text-sub); }
+.lds-timeline__time { flex-shrink: 0; font-size: 13px; color: var(--lds-text-faint); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lds-timeline__empty { margin: 0; padding: 20px 0; font-size: var(--lds-size-sub); color: var(--lds-text-faint); text-align: center; }
+
+/* 로그인 틀 — 회색 바탕 가운데 카드(폭 400 · 모서리 24) · 폰은 카드 없이 가득 */
+.lds-login { min-height: 100dvh; display: flex; align-items: center; justify-content: center; padding: 24px 16px; background: var(--lds-bg); }
+.lds-login__card { display: flex; flex-direction: column; gap: 20px; width: 100%; max-width: 400px; padding: 32px 28px; border-radius: 24px; background: var(--lds-surface); }
+.lds-login__head { display: flex; flex-direction: column; gap: 6px; margin-bottom: 4px; }
+.lds-login__app { margin: 0; font-family: var(--lds-font-heading); font-size: 28px; font-weight: var(--lds-weight-heading); color: var(--lds-text-strong); }
+.lds-login__tagline { margin: 0; font-size: var(--lds-size-sub); color: var(--lds-text-sub); }
+@media (max-width: 480px) { .lds-login { align-items: flex-start; padding: 0; background: var(--lds-surface); } .lds-login__card { max-width: none; padding: 48px 20px; border-radius: 0; } }
+/* 카드(.lds-section__body) 안에서도 목록 점 · 들여쓰기가 섞이지 않게 */
+.lds-section__body .lds-timeline__list, .lds-section__body .lds-drop__list { padding: 0; list-style: none; }
+.lds-section__body .lds-timeline__item + .lds-timeline__item, .lds-section__body .lds-drop__item + .lds-drop__item { margin-top: 0; }
+
+/* ── QA 화면용 부품 · 옵션 (1.10.0 · M-088 · 위키 lds §14-10) ── */
+/* 섹션 머리 — 제목 + 오른쪽 작업 · 소제목 level · 톤(왼쪽 굵은 선) · 이동 자리 */
+.lds-section__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.lds-section__actions { display: flex; flex-shrink: 0; gap: 8px; }
+.lds-subsection { padding-top: 16px; margin-top: 4px; border-top: 1px solid var(--lds-line); scroll-margin-top: 72px; }
+.lds-subsection:first-child { padding-top: 0; margin-top: 0; border-top: 0; }
+.lds-subsection .lds-section__head { margin-bottom: 8px; }
+.lds-subsection__title { margin: 0; font-size: 15px; font-weight: 700; color: var(--lds-text-strong); }
+.lds-section { scroll-margin-top: 72px; }
+.lds-section--accent { border-left: 4px solid var(--lds-accent); }
+.lds-section--warning { border-left: 4px solid var(--lds-tone-warning-fg); }
+.lds-subsection.lds-section--accent, .lds-subsection.lds-section--warning { padding-left: 12px; border-top: 0; }
+
+/* 상세 틀 — 뒤로 가기 · 머리 카드 안 추가 자리 */
+.lds-back { display: inline-flex; align-items: center; gap: 4px; min-height: 40px; margin-bottom: 4px; font-size: var(--lds-size-sub); font-weight: 600; color: var(--lds-text-sub); text-decoration: none; }
+@media (hover: hover) { .lds-back:hover { color: var(--lds-text-strong); } }
+.lds-chevron--left { transform: rotate(135deg); }
+.lds-detail__extra { display: flex; flex-direction: column; gap: 12px; margin-top: 16px; }
+
+/* 목록 한 줄 — 누르지 않는 줄 */
+.lds-row--static { cursor: default; }
+/* 누르는 줄(ListRow onClick · §14-13) — 단추 꾸밈을 지우고 링크 줄과 같은 모양 */
+.lds-row--button { width: 100%; border: 0; background: transparent; font: inherit; text-align: left; cursor: pointer; }
+.lds-row--button .lds-row__title, .lds-row--button .lds-row__meta { display: block; }
+.lds-row--button .lds-row__title--rich { display: flex; }
+.lds-row--button:focus-visible { outline: 2px solid var(--lds-accent); outline-offset: -2px; }
+@media (hover: hover) { .lds-row--static:hover { background: transparent; } }
+.lds-row--static:active { background: transparent; }
+
+/* 접기 — 카드 안 작은 접기(inline) */
+.lds-disclosure--inline { border-radius: var(--lds-radius-field); background: var(--lds-surface-subtle); }
+.lds-disclosure--inline .lds-disclosure__head { min-height: 44px; padding: 0 14px; }
+.lds-disclosure--inline .lds-disclosure__title { font-size: 14px; font-weight: 600; }
+.lds-disclosure--inline .lds-disclosure__body { padding: 0 14px 14px; }
+
+/* 잠깐 알림 — 톤 점 · 닫기 */
+.lds-toast { display: inline-flex; align-items: center; gap: 10px; pointer-events: auto; }
+.lds-toast__dot { flex-shrink: 0; width: 8px; height: 8px; border-radius: 50%; background: var(--lds-tone-info-fg); }
+.lds-toast--positive .lds-toast__dot { background: var(--lds-tone-positive-fg); }
+.lds-toast--warning .lds-toast__dot { background: var(--lds-tone-warning-fg); }
+.lds-toast--danger .lds-toast__dot { background: var(--lds-tone-danger-fg); }
+.lds-toast__close { flex-shrink: 0; margin: -6px -10px -6px 4px; padding: 6px 10px; border: 0; border-radius: 999px; background: transparent; font: inherit; font-weight: 700; color: inherit; opacity: 0.8; cursor: pointer; }
+
+/* 복사 — 막혔을 때 */
+.lds-copy--failed { color: var(--lds-tone-warning-fg); }
+
+/* 글자 — 톤 · 크기 · 굵기 */
+.lds-text { margin: 0; line-height: 1.6; word-break: keep-all; overflow-wrap: anywhere; }
+.lds-text--default { color: var(--lds-text); }
+.lds-text--sub { color: var(--lds-text-sub); }
+.lds-text--faint { color: var(--lds-text-faint); }
+.lds-text--info { color: var(--lds-tone-info-fg); }
+.lds-text--positive { color: var(--lds-tone-positive-fg); }
+.lds-text--warning { color: var(--lds-tone-warning-fg); }
+.lds-text--danger { color: var(--lds-tone-danger-fg); }
+.lds-text--size-body { font-size: var(--lds-size-body); }
+.lds-text--size-sub { font-size: var(--lds-size-sub); }
+.lds-text--size-meta { font-size: var(--lds-size-meta); }
+.lds-text--bold { font-weight: 700; }
+
+/* 링크 — 바깥 화살표 */
+.lds-link { display: inline; overflow-wrap: anywhere; }
+.lds-link--external { display: inline-flex; align-items: center; gap: 2px; }
+.lds-link--external .lds-icon { flex-shrink: 0; }
+
+/* 번호 단계 */
+.lds-steps { display: flex; flex-direction: column; gap: 14px; margin: 0; padding: 0; list-style: none; }
+.lds-steps__item { display: flex; gap: 12px; }
+.lds-steps__num { flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; background: var(--lds-accent); color: var(--lds-button-primary-fg); font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.lds-steps__text { flex: 1; min-width: 0; padding-top: 1px; }
+.lds-steps__title { margin: 0; font-size: 15px; font-weight: 700; color: var(--lds-text-strong); word-break: keep-all; }
+.lds-steps__body { margin-top: 2px; font-size: var(--lds-size-sub); line-height: 1.6; color: var(--lds-text-sub); }
+/* 단계 안 덩어리(글 · 버튼 · 기록 줄) 사이 간격 — 큰 버튼이 둘 이상이면 붙지 않게(M-097) · 글 안 링크(인라인)는 그대로 */
+.lds-steps__body > * + * { margin-top: 8px; }
+
+/* 체크 목록 — 표시 동그라미 22 · 모양 + 화면 읽기 글 */
+.lds-status-list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.lds-status-list__item { display: flex; align-items: flex-start; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--lds-line); }
+.lds-status-list__item:last-child { border-bottom: 0; }
+.lds-status-mark { flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; margin-top: 1px; border-radius: 50%; }
+.lds-status-mark--ok { background: var(--lds-tone-positive-bg); color: var(--lds-tone-positive-fg); }
+.lds-status-mark--bad { background: var(--lds-tone-danger-bg); color: var(--lds-tone-danger-fg); }
+.lds-status-mark--wait { background: var(--lds-tone-warning-bg); color: var(--lds-tone-warning-fg); }
+.lds-status-mark--none { border: 2px solid var(--lds-line-strong); }
+.lds-status-mark--unknown { background: var(--lds-surface-subtle); color: var(--lds-text-sub); }
+/* 🆕 §14-12 줄 펼침 — 줄 전체가 누름 대상 · 접힌 동안 도움말 두 줄 */
+.lds-status-list__item--fold { display: block; }
+.lds-status-list__summary { display: flex; align-items: flex-start; gap: 12px; cursor: pointer; list-style: none; }
+.lds-status-list__summary::-webkit-details-marker { display: none; }
+.lds-status-list__toggle { flex-shrink: 0; margin-top: 2px; font-size: var(--lds-size-meta); color: var(--lds-text-faint); }
+.lds-status-list__fold:not([open]) .lds-status-list__toggle-open, .lds-status-list__fold[open] .lds-status-list__toggle-closed { display: none; }
+.lds-status-list__fold:not([open]) .lds-status-list__hint { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.lds-status-list__detail { margin: 10px 0 0 34px; padding: 10px 12px; border-radius: var(--lds-radius-field); background: var(--lds-surface-subtle); }
+.lds-status-list__text { flex: 1; min-width: 0; }
+.lds-status-list__main { margin: 0; font-size: 15px; font-weight: 600; color: var(--lds-text-strong); word-break: keep-all; }
+.lds-status-list__hint { margin: 2px 0 0; font-size: var(--lds-size-sub); color: var(--lds-text-sub); }
+.lds-status-list__action { flex-shrink: 0; }
+
+/* 이름-값 줄 */
+.lds-dl { display: flex; flex-direction: column; gap: 10px; margin: 0; }
+.lds-dl__row { display: flex; flex-direction: column; gap: 2px; }
+.lds-dl__label { font-size: var(--lds-size-meta); font-weight: 600; color: var(--lds-text-faint); }
+.lds-dl__value { margin: 0; font-size: var(--lds-size-body); color: var(--lds-text-strong); overflow-wrap: anywhere; }
+@media (min-width: 640px) {
+  .lds-dl--grid .lds-dl__row { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 12px; align-items: baseline; }
+  .lds-dl--grid .lds-dl__label { font-size: var(--lds-size-sub); }
+}
+
+/* 글 다듬기 */
+.lds-rich { margin: 0; line-height: 1.6; color: var(--lds-text); word-break: keep-all; overflow-wrap: anywhere; }
+.lds-rich:not(.lds-rich--list) { white-space: pre-line; } /* AI 가 쓴 줄바꿈은 살린다(M-089) */
+.lds-rich--list { display: flex; flex-direction: column; gap: 4px; padding-left: 20px; list-style: disc; }
+.lds-rich--list li::marker { color: var(--lds-text-faint); }
+.lds-section__body .lds-rich--list li + li { margin-top: 0; }
+.lds-code-inline { padding: 1px 6px; border-radius: 6px; background: var(--lds-surface-subtle); font-family: var(--lds-font-mono); font-size: 0.88em; color: var(--lds-text-strong); overflow-wrap: anywhere; }
+
+/* 안쪽 상자 */
+.lds-panel { padding: 14px 16px; border-radius: var(--lds-radius-field); border: 1px solid var(--lds-line); background: var(--lds-surface); }
+.lds-panel--sm { padding: 10px 12px; }
+.lds-panel--info { border-color: transparent; background: var(--lds-tone-info-bg); }
+.lds-panel--positive { border-color: transparent; background: var(--lds-tone-positive-bg); }
+.lds-panel--warning { border-color: transparent; background: var(--lds-tone-warning-bg); }
+.lds-panel--danger { border-color: transparent; background: var(--lds-tone-danger-bg); }
+
+/* 한 줄 폼 — 넓은 화면 한 줄(아래 맞춤) · 폰 쌓음 */
+.lds-field-row { display: flex; flex-direction: column; gap: 12px; }
+@media (min-width: 640px) {
+  .lds-field-row { flex-direction: row; align-items: flex-end; }
+  .lds-field-row > :first-child { flex: 1; min-width: 0; }
+  .lds-field-row > .lds-btn { flex-shrink: 0; height: var(--lds-field-height); }
+}
+
+/* 고르기 카드 */
+.lds-radio-cards { display: flex; flex-direction: column; gap: 8px; }
+.lds-radio-card {
+  position: relative; display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; cursor: pointer;
+  border: 1px solid var(--lds-line-strong); border-radius: var(--lds-radius-field); background: var(--lds-surface);
+  transition: border-color var(--lds-motion-small) var(--lds-ease-out), box-shadow var(--lds-motion-small) var(--lds-ease-out);
+}
+.lds-radio-card--on { border-color: var(--lds-accent); box-shadow: 0 0 0 1px var(--lds-accent); }
+.lds-radio-card--disabled { opacity: 0.5; cursor: not-allowed; }
+.lds-radio-card__input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.lds-radio-card:focus-within { box-shadow: 0 0 0 3px var(--lds-accent-soft); }
+.lds-radio-card__dot { flex-shrink: 0; width: 20px; height: 20px; margin-top: 1px; border-radius: 50%; border: 2px solid var(--lds-line-strong); transition: border var(--lds-motion-small) var(--lds-ease-out); }
+.lds-radio-card--on .lds-radio-card__dot { border: 6px solid var(--lds-accent); }
+.lds-radio-card__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.lds-radio-card__title { font-size: 15px; font-weight: 700; color: var(--lds-text-strong); }
+.lds-radio-card__desc { font-size: var(--lds-size-sub); color: var(--lds-text-sub); }
+.lds-radio-card__note { font-size: var(--lds-size-meta); color: var(--lds-text-faint); }
+/* 카드(.lds-section__body) 안에서도 번호 · 점 · 들여쓰기가 섞이지 않게 */
+.lds-section__body .lds-steps, .lds-section__body .lds-status-list { padding: 0; list-style: none; }
+.lds-section__body .lds-steps__item + .lds-steps__item, .lds-section__body .lds-status-list__item + .lds-status-list__item { margin-top: 0; }
+
+/* ── 데스크 주식 화면용 (1.12.0 · 데스크 M-177 · 위키 lds §14-12) ── */
+.lds-text--up { color: var(--lds-price-up); }
+.lds-text--down { color: var(--lds-price-down); }
+.lds-row__leading { flex-shrink: 0; display: flex; align-items: center; align-self: stretch; }
+.lds-row--flush { padding-left: 0; padding-right: 0; }
+.lds-markbar { display: block; width: 4px; height: 36px; border-radius: 999px; }
+.lds-row__title--rich { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.lds-row__title--rich > :first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* 이름만 잘리고 배지는 온전히 */
+.lds-row__title--rich > .lds-badge { flex-shrink: 0; }
+.lds-chart__gap { stroke-width: 1.5; stroke-dasharray: 3 3; opacity: 0.6; }
+
+.lds-treemap { position: relative; width: 100%; border-radius: 16px; background: var(--lds-bg); }
+.lds-treemap__empty { margin: 0; font-size: var(--lds-size-meta); color: var(--lds-text-sub); }
+.lds-treemap__cell { position: absolute; padding: 1px; border: 0; background: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.lds-treemap__tile {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  width: 100%; height: 100%; box-sizing: border-box; overflow: hidden; padding: 0 4px; border-radius: 6px;
+  text-align: center; line-height: 1.25; color: var(--lds-text-strong);
+}
+.lds-treemap__cell[aria-pressed="true"] .lds-treemap__tile { box-shadow: inset 0 0 0 2px var(--lds-text-strong); }
+.lds-treemap__tile--flat { background: var(--lds-price-flat); color: var(--lds-text-sub); }
+.lds-treemap__tile--unknown { background: var(--lds-price-unknown); color: var(--lds-text-sub); }
+.lds-treemap__tile--up.lds-treemap__tile--step0 { background: var(--lds-price-up-1); }
+.lds-treemap__tile--up.lds-treemap__tile--step1 { background: var(--lds-price-up-2); }
+.lds-treemap__tile--up.lds-treemap__tile--step2 { background: var(--lds-price-up-3); color: var(--lds-surface); }
+.lds-treemap__tile--up.lds-treemap__tile--step3 { background: var(--lds-price-up-4); color: var(--lds-surface); }
+.lds-treemap__tile--down.lds-treemap__tile--step0 { background: var(--lds-price-down-1); }
+.lds-treemap__tile--down.lds-treemap__tile--step1 { background: var(--lds-price-down-2); }
+.lds-treemap__tile--down.lds-treemap__tile--step2 { background: var(--lds-price-down-3); color: var(--lds-surface); }
+.lds-treemap__tile--down.lds-treemap__tile--step3 { background: var(--lds-price-down-4); color: var(--lds-surface); }
+.lds-treemap__name { width: 100%; font-weight: 700; }
+.lds-treemap__name--large { font-size: 12px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: keep-all; }
+.lds-treemap__name--medium { font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lds-treemap__value { font-size: 10px; font-variant-numeric: tabular-nums; }
+.lds-treemap__minor { font-size: 9px; opacity: 0.8; font-variant-numeric: tabular-nums; }
+@media (min-width: 640px) {
+  .lds-treemap__name--large { font-size: 14px; }
+  .lds-treemap__name--medium { font-size: 12px; }
+  .lds-treemap__value { font-size: 11px; }
+  .lds-treemap__minor { font-size: 10px; }
+}
+.lds-treemap__tip {
+  position: absolute; z-index: 1; display: flex; flex-direction: column; gap: 2px; width: max-content; max-width: 220px;
+  padding: 8px 12px; border-radius: 8px; background: var(--lds-text-strong); color: var(--lds-surface);
+  font-size: 12px; pointer-events: none; animation: lds-fade-in var(--lds-motion-small) var(--lds-ease-out);
+}
+.lds-treemap__tip--above { transform: translate(-50%, calc(-100% - 6px)); }
+.lds-treemap__tip--below { transform: translate(-50%, 6px); }
+.lds-treemap__info { margin: 0; padding: 8px 12px; border-radius: 8px; background: var(--lds-bg); font-size: 12px; color: var(--lds-text); }
+
+.lds-bottomnav__space { height: 72px; }
+.lds-bottomnav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; padding: 0 16px calc(8px + env(safe-area-inset-bottom)); pointer-events: none; }
+.lds-bottomnav__bar {
+  pointer-events: auto; margin: 0 auto; max-width: var(--lds-content-max); display: flex; align-items: center; gap: 4px; padding: 4px;
+  border-radius: 999px; background: var(--lds-surface);
+  box-shadow: 0 6px 24px color-mix(in srgb, var(--lds-text-strong) 12%, transparent), 0 0 0 1px color-mix(in srgb, var(--lds-text-strong) 4%, transparent);
+}
+.lds-bottomnav__back { flex: none; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 999px; background: var(--lds-bg); color: var(--lds-text-sub); }
+.lds-bottomnav__tab {
+  flex: 1; min-height: 44px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  font-size: 11px; color: var(--lds-text-sub); text-decoration: none; -webkit-tap-highlight-color: transparent;
+}
+.lds-bottomnav__tab[aria-current="page"] { font-weight: 700; color: var(--lds-text-strong); }
+.lds-bottomnav__tab[aria-current="page"] .lds-icon { stroke-width: 2.25; }
+.lds-dl--split { gap: 0; }
+.lds-dl--split .lds-dl__row { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--lds-line); }
+.lds-dl--split .lds-dl__row:last-child { border-bottom: 0; }
+.lds-dl--split .lds-dl__label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--lds-size-sub); font-weight: 400; color: var(--lds-text-sub); }
+.lds-dl--split .lds-dl__value { flex: none; text-align: right; font-size: var(--lds-size-sub); font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* ── 진행 막대(🆕 §14-12 · 데스크 M-182) ── */
+.lds-progress { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: var(--lds-radius-field); background: var(--lds-surface-subtle); }
+.lds-progress__head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.lds-progress__label { font-size: 15px; font-weight: 600; color: var(--lds-text-strong); }
+.lds-progress__note, .lds-progress__caption { margin: 0; font-size: var(--lds-size-meta); color: var(--lds-text-sub); font-variant-numeric: tabular-nums; }
+.lds-progress__track { position: relative; height: 4px; overflow: hidden; border-radius: 9999px; background: var(--lds-line); }
+.lds-progress__fill { height: 100%; border-radius: inherit; background: var(--lds-accent); transition: width var(--lds-motion-small) ease; }
+.lds-progress__fill--busy { width: 30%; animation: lds-progress-slide 1.4s ease-in-out infinite; }
+@keyframes lds-progress-slide { from { transform: translateX(-100%); } to { transform: translateX(333%); } }
+@media (prefers-reduced-motion: reduce) { .lds-progress__fill--busy { animation: none; width: 100%; opacity: 0.4; } }
+
+/* ── §14-14 데스크 분석 · 입력 · 목적 화면용(M-103) ── */
+/* 진행 막대 목표 띠 — 띠가 있으면 막대를 조금 두껍게(띠가 보이게) · 띠는 뒤 · 채운 막대는 위 */
+.lds-progress__track--band { height: 8px; }
+.lds-progress__band { position: absolute; top: 0; bottom: 0; background: var(--lds-accent-soft); }
+.lds-progress__track--band .lds-progress__fill { position: relative; }
+/* 띠 양끝 눈금 — 채운 막대 위에 그려 막대가 띠를 덮어도 목표 범위가 보인다 */
+.lds-progress__band-edge { position: absolute; top: 0; bottom: 0; box-shadow: inset 2px 0 0 var(--lds-text-sub), inset -2px 0 0 var(--lds-text-sub); }
+.lds-progress__fill--warning { background: var(--lds-tone-warning-fg); }
+.lds-progress__fill--danger { background: var(--lds-tone-danger-fg); }
+.lds-progress__fill--neutral { background: var(--lds-text-faint); }
+.lds-progress-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0; font-size: var(--lds-size-meta); color: var(--lds-text-sub); }
+.lds-progress-legend__item { display: inline-flex; align-items: center; gap: 6px; }
+.lds-progress-legend__swatch { width: 16px; height: 8px; border-radius: 9999px; }
+.lds-progress-legend__swatch--now { background: var(--lds-accent); }
+.lds-progress-legend__swatch--band { background: var(--lds-accent-soft); box-shadow: inset 2px 0 0 var(--lds-text-sub), inset -2px 0 0 var(--lds-text-sub); }
+/* 목록 줄 옆 자리 — 링크 · 단추 밖 오른쪽(고르기 · 단추) */
+.lds-row-wrap { display: flex; align-items: center; gap: 8px; padding-right: var(--lds-row-pad-x); }
+.lds-row-wrap > .lds-row { flex: 1; min-width: 0; padding-right: 0; }
+.lds-row-wrap--flush { padding-right: 0; }
+.lds-list__body > li + li .lds-row-wrap { border-top: 1px solid var(--lds-line); }
+.lds-list__body > li + li .lds-row-wrap .lds-row { border-top: 0; }
+.lds-row__aside { flex-shrink: 0; display: flex; align-items: center; gap: 8px; }
+.lds-row__aside > .lds-pick { width: 112px; } /* 줄 옆 고르기는 고른 값 글이 보이는 폭으로(칸 이름 넷 · 다섯 자) */
+/* 🆕 M-104 작은 고르기 — Button small 과 같은 높이 · 글자 · 폭은 글자만큼(컨테이너 크기 재기를 끄면 글자 폭으로 선다) */
+.lds-pick--small .lds-pick__trigger {
+  height: 32px; padding: 0 8px 0 10px; gap: 4px;
+  font-size: 13px; border-radius: var(--lds-radius-btn-small); container-type: normal;
+}
+.lds-pick--small .lds-chevron { width: 7px; height: 7px; }
+.lds-row__aside > .lds-pick--small { width: auto; min-width: var(--lds-pick-small-min); max-width: var(--lds-pick-small-max); } /* 줄마다 폭이 달라 들쭉날쭉하지 않게 바닥 폭 */
+/* 🆕 M-104 조밀한 줄 — 목록 이름이 폰에서 잘리지 않게 글자 · 여백을 한 단계씩 */
+.lds-row--dense { gap: 10px; padding-top: var(--lds-row-pad-y-dense); padding-bottom: var(--lds-row-pad-y-dense); }
+.lds-row--dense .lds-row__title { font-size: var(--lds-size-row-title-dense); }
+.lds-row--dense .lds-row__meta { margin-top: 1px; font-size: var(--lds-size-meta-dense); }
+/* 거르기 칩 단추형 — 링크 칩과 같은 모양 · 행동 칩은 고른 표시 없음 */
+button.lds-fchip { border: 0; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+button.lds-fchip:focus-visible { outline: 2px solid var(--lds-accent); outline-offset: 2px; }
+.lds-fchip--action { background: transparent; box-shadow: inset 0 0 0 1px var(--lds-line); color: var(--lds-text-sub); }
+
+/* ── 문서 글 Prose (1.17.0 · M-106 · 위키 lds §14-15) — 마크다운을 그린 HTML 에 감싸개 하나로 모양을 입힌다 ── */
+.lds-prose { min-width: 0; font-size: 14px; line-height: 1.7; color: var(--lds-text); word-break: keep-all; overflow-wrap: anywhere; }
+.lds-prose > * + * { margin-top: 10px; }
+.lds-prose > :first-child { margin-top: 0; }
+.lds-prose > :last-child { margin-bottom: 0; }
+.lds-prose :where(h2, h3, h4) { margin: 18px 0 0; font-size: 15px; font-weight: 700; line-height: 1.4; color: var(--lds-text-strong); }
+.lds-prose h2 { font-size: 16px; }
+.lds-prose > :first-child:where(h2, h3, h4) { margin-top: 0; }
+.lds-prose :where(h2, h3, h4) + * { margin-top: 6px; }
+.lds-prose p { margin-bottom: 0; }
+.lds-prose :where(ul, ol) { margin-bottom: 0; padding-left: 20px; }
+.lds-prose ul { list-style: disc; }
+.lds-prose ol { list-style: decimal; }
+.lds-prose li + li { margin-top: 4px; }
+.lds-prose li > :where(ul, ol) { margin-top: 4px; }
+.lds-prose li::marker { color: var(--lds-text-faint); }
+.lds-prose blockquote { margin-left: 0; margin-right: 0; margin-bottom: 0; padding-left: 12px; border-left: 2px solid var(--lds-line); color: var(--lds-text-sub); }
+.lds-prose blockquote > * + * { margin-top: 6px; }
+.lds-prose :not(pre) > code { padding: 1px 5px; border-radius: var(--lds-radius-badge); background: var(--lds-surface-subtle); font-family: var(--lds-font-mono); font-size: 13px; }
+.lds-prose a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.lds-prose a:hover { color: var(--lds-accent); }
+.lds-prose hr { border: 0; border-top: 1px solid var(--lds-line); }
+/* 표 — 감싸개(ProseTable) 칸 안에서만 가로로 밀린다 · 맨 표도 표 자체가 밀려 화면을 넘지 않는다 */
+.lds-prose__table { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.lds-prose__table:focus-visible { outline: 2px solid var(--lds-accent); outline-offset: 2px; }
+.lds-prose__table > table { min-width: var(--lds-prose-table-min); }
+.lds-prose > table { display: block; max-width: 100%; overflow-x: auto; }
+.lds-prose table { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 1.5; text-align: left; }
+.lds-prose :where(th, td) { padding: 6px 4px; vertical-align: top; border-bottom: 1px solid var(--lds-line); }
+.lds-prose th { font-weight: 700; color: var(--lds-text-strong); border-bottom-color: var(--lds-line-strong); }
+.lds-prose :where(th, td):first-child { white-space: nowrap; }

@@ -5,6 +5,8 @@ import pluginReact from 'eslint-plugin-react';
 
 /** @type {import('eslint').Linter.Config[]} */
 export default [
+  // M-047 LDS 사본은 원본(lumpen-admin)에서 검사한다 — 사본을 고쳐 쓰면 원본과 어긋난다
+  { ignores: ['src/components/lds/**', 'dist/**'] },
   {
     files: ['**/*.{js,mjs,cjs,ts,jsx,tsx}'],
     languageOptions: {
