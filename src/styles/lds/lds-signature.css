@@ -1,0 +1,14 @@
+/* 🔁 LDS 사본 — 원본 lumpen-admin/src/styles/lds-signature.css · lds.css 1.17.0 · 2026-12-06 복사(M-047). 다른 점은 「🔁 사본 차이」 주석에만 적는다. */
+/* LDS 시그니처 색 옵션 (M-074 · 위키 lds §13-5) — 럼펜 주 색 = 라즈베리. 나머지 다섯 색은 바꿔 끼우는 옵션.
+   바꿔 끼우기: 화면 하나 → 그 .lds-scope 에 data-lds-accent="<id>" · 기본 색 자체 → 아래 기본 블록 값을 다른 색 값으로.
+   🔴 .lds-scope 안에서만 듣는다(:root 주 버튼 색 · 기존 화면은 그대로). 블록 안에는 주 색 토큰 넷만(lds-signature.test.ts 가 막는다 · 흰 글자 대비 4.5:1 이상). */
+
+/* 기본 = 라즈베리 */
+.lds-scope { --lds-accent: #b0226b; --lds-accent-soft: #f6e4ed; --lds-button-primary-bg: #b0226b; --lds-button-primary-fg: #ffffff; }
+
+.lds-scope[data-lds-accent="raspberry"] { --lds-accent: #b0226b; --lds-accent-soft: #f6e4ed; --lds-button-primary-bg: #b0226b; --lds-button-primary-fg: #ffffff; }
+.lds-scope[data-lds-accent="petrol"]    { --lds-accent: #0b6e8a; --lds-accent-soft: #e2eef1; --lds-button-primary-bg: #0b6e8a; --lds-button-primary-fg: #ffffff; }
+.lds-scope[data-lds-accent="indigo"]    { --lds-accent: #3a3fb8; --lds-accent-soft: #e7e8f6; --lds-button-primary-bg: #3a3fb8; --lds-button-primary-fg: #ffffff; }
+.lds-scope[data-lds-accent="plum"]      { --lds-accent: #7a2e73; --lds-accent-soft: #efe6ee; --lds-button-primary-bg: #7a2e73; --lds-button-primary-fg: #ffffff; }
+.lds-scope[data-lds-accent="olive"]     { --lds-accent: #5a6e14; --lds-accent-soft: #ebeee3; --lds-button-primary-bg: #5a6e14; --lds-button-primary-fg: #ffffff; }
+.lds-scope[data-lds-accent="navy"]      { --lds-accent: #1e3a8a; --lds-accent-soft: #e4e7f1; --lds-button-primary-bg: #1e3a8a; --lds-button-primary-fg: #ffffff; }

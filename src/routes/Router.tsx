@@ -6,7 +6,6 @@ import PrivateRoute from './PrivateRoute.tsx';
 import AdminRoute from './AdminRoute.tsx';
 import LoginPage from '../pages/LoginPage.tsx';
 import OAuthPage from '../pages/OAuthPage.tsx';
-import AdminPage from '../pages/AdminPage.tsx';
 import ProfilePage from '../pages/ProfilePage.tsx';
 import AnalyticsPage from '../pages/AnalyticsPage.tsx';
 import DashboardPage from '../pages/DashboardPage.tsx';
@@ -21,12 +20,17 @@ import InquiryCreatePage from '../pages/InquiryCreatePage.tsx';
 import InquiryDetailPage from '../pages/InquiryDetailPage.tsx';
 import ReviewPage from '../pages/ReviewPage.tsx';
 import AccountLinkStartPage from '../pages/AccountLinkStartPage.tsx';
+import { adminRoutes } from '../admin/adminRoutes.tsx';
 
 const Router = () => {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
       <Route path="/login/error=auth_failed" element={<LoginErrorPage />} />
+      {/* M-047 어드민 — 사용자 Layout 밖 · 로그인 → 어드민 검사 뒤 어드민 공통 틀 */}
+      <Route element={<PrivateRoute />}>
+        <Route element={<AdminRoute />}>{adminRoutes}</Route>
+      </Route>
       <Route element={<Layout />}>
         <Route
           path="/user/oauth-response/:token/:expirationTime"
@@ -50,11 +54,6 @@ const Router = () => {
           <Route path="/inquiry" element={<InquiryPage />} />
           <Route path="/inquiry/create" element={<InquiryCreatePage />} />
           <Route path="/inquiry/:inquiryId" element={<InquiryDetailPage />} />
-          <Route element={<AdminRoute />}>
-            <Route path="/admin">
-              <Route path="dashboard" element={<AdminPage />} />
-            </Route>
-          </Route>
           <Route path="/user">
             <Route path="profile/:userId" element={<ProfilePage />} />
             <Route path="withdrawal" element={<WithdrawalPage />} />
