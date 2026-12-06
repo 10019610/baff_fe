@@ -55,10 +55,10 @@ describe('AdminLayout', () => {
     expect(document.querySelector('.lds-scope')?.getAttribute('data-lds-brand')).toBe('lumpen');
     for (const l of document.querySelectorAll('link[rel="stylesheet"]')) expect(l.hasAttribute('data-precedence')).toBe(false);
   });
-  it('「체인지업 어드민」 이름 · 로그아웃을 누르면 logout', () => {
+  it('앱 이름 「체인지업」을 크게 · 로그아웃을 누르면 logout', () => {
     renderAt('/admin/overview');
     const side = document.querySelector('.lds-shell__side') as HTMLElement;
-    expect(within(side).getByText('체인지업 어드민')).toBeTruthy();
+    expect(within(side).getByText('체인지업').className).toBe('lds-nav__logo');
     fireEvent.click(within(side).getByRole('button', { name: '로그아웃' }));
     expect(logout).toHaveBeenCalledOnce();
   });

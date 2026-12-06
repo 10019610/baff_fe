@@ -32,8 +32,8 @@ const groups: NavGroup[] = [
 
 const brand = (
   <>
-    <span className="lds-nav__logo">럼펜</span>
-    <span className="lds-nav__sub">체인지업 어드민</span>
+    <span className="lds-nav__logo">체인지업</span>
+    <span className="lds-nav__sub">럼펜 어드민</span>
   </>
 );
 
