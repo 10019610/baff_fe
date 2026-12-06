@@ -1,8 +1,8 @@
 'use client'
-// 🔁 LDS 사본 — 원본 lumpen-admin/src/components/lds/(button.tsx 는 src/components/ui/button.tsx) · lds.css 1.18.0 · 어드민 main d5bc7e0 · 2026-12-06 복사(M-047). 고친 것: 단추 import 경로 · CSS 경로(styles/lds/)뿐 — 모양은 원본에서 고친다.
-// @ds-version 1.10.0 — LDS 공통 부품 · 손이 닿는 것(M-087 · 위키 lds §14-9): 스위치 · 여러 줄 입력칸 · 파일 올리기 · 코드 보기 · 복사 · 비밀번호 칸 · 고르기 카드(M-088 §14-10).
+// 🔁 LDS 사본 — 원본 lumpen-admin/src/components/lds/(button.tsx 는 src/components/ui/button.tsx) · lds.css 1.19.0 · 어드민 브랜치 beb2dae(PR 150 · 승인 전) · 2026-12-06 복사(M-047). 고친 것: 단추 import 경로 · CSS 경로(styles/lds/)뿐 — 모양은 원본에서 고친다.
+// @ds-version 1.11.0 — LDS 공통 부품 · 손이 닿는 것(M-087 · 위키 lds §14-9): 스위치 · 여러 줄 입력칸 · 파일 올리기 · 코드 보기 · 복사 · 비밀번호 칸 · 고르기 카드(M-088 §14-10) · 슬라이더(1.11.0 §13-9).
 // 🔴 복붙 이식 대상: 외부 util import 금지 · 색은 lds.css 시맨틱 토큰만.
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ChangeEvent, type DragEvent, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ChangeEvent, type CSSProperties, type DragEvent, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react'
 import { clsx } from 'clsx'
 
 import { Icon } from './icons'
@@ -363,6 +363,72 @@ export function RadioCards({
           </span>
         </label>
       ))}
+    </div>
+  )
+}
+
+// ── 슬라이더(🆕 §13-9) ──
+const SLIDER_MAX = 100
+
+/** 진짜 range 칸 — 화살표 키 · Home · End · 폼 name 이 그대로 듣는다. 이름 + 오른쪽 지금 값(「40%」) · 채운 쪽은 주 색. */
+export function Slider({
+  label,
+  value,
+  defaultValue = 0,
+  min = 0,
+  max = SLIDER_MAX,
+  step = 1,
+  unit = '%',
+  name,
+  disabled,
+  onChange,
+}: {
+  label: string
+  /** 제어형 — 주면 화면이 값을 쥔다(onChange 로 바꾼다) */
+  value?: number | undefined
+  defaultValue?: number
+  min?: number
+  max?: number
+  step?: number
+  unit?: string
+  name?: string | undefined
+  disabled?: boolean | undefined
+  onChange?: ((next: number) => void) | undefined
+}) {
+  const [inner, setInner] = useState(defaultValue)
+  const v = value ?? inner
+  const id = useId()
+  const fill = max > min ? ((v - min) / (max - min)) * 100 : 0
+  const change = (e: ChangeEvent<HTMLInputElement>) => {
+    const next = Number(e.target.value)
+    if (value === undefined) setInner(next)
+    onChange?.(next)
+  }
+  return (
+    <div className={clsx('lds-slider', disabled && 'lds-slider--disabled')}>
+      <div className="lds-slider__head">
+        <label htmlFor={id} className="lds-slider__label">
+          {label}
+        </label>
+        <output htmlFor={id} className="lds-slider__value">
+          {v.toLocaleString('ko-KR')}
+          {unit}
+        </output>
+      </div>
+      <input
+        id={id}
+        type="range"
+        className="lds-slider__input"
+        min={min}
+        max={max}
+        step={step}
+        value={v}
+        name={name}
+        disabled={disabled}
+        aria-valuetext={`${v.toLocaleString('ko-KR')}${unit}`}
+        style={{ '--lds-slider-fill': `${fill}%` } as CSSProperties}
+        onChange={change}
+      />
     </div>
   )
 }

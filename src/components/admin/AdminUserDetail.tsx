@@ -4,7 +4,7 @@ import { useCallback, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { Button } from '../lds/button';
-import { EmptyState, Skeleton } from '../lds/common';
+import { Avatar, EmptyState, Skeleton } from '../lds/common';
 import { DescriptionList } from '../lds/content';
 import { ConfirmDialog } from '../lds/overlay';
 import { Badge, DetailFrame, DetailSection, PageHead } from '../lds/patterns';
@@ -227,6 +227,11 @@ const AdminUserDetail = ({ userId }: AdminUserDetailProps) => {
         meta={u.email}
         status={
           <>
+            <Avatar
+              name={u.nickname}
+              src={u.profileImageUrl || undefined}
+              size="sm"
+            />
             <RoleBadge role={u.role} />
             <UserStatusBadge status={u.status} />
           </>

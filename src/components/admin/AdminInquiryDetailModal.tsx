@@ -219,6 +219,7 @@ const AdminInquiryDetailModal = ({
       <Modal
         open={open}
         onClose={onClose}
+        size="wide"
         title={inquiry?.title ?? '문의'}
         secondary={
           <Button color="light" size="large" display="block" onClick={onClose}>

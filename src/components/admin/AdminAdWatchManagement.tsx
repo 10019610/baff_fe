@@ -1,11 +1,12 @@
 // M-047 광고 — 하위 탭 넷(시청 통계 · 시청 내역 · 토스광고 설정 · 자체 배너 · 주소 ?tab=). 동작(API · 값)은 옛 화면 그대로, 옛 토스트는 LDS 잠깐 알림으로.
-// 토스광고 위치 칸은 저장 단추가 따로 있는 폼이라 켜기는 체크(위키 lds §14-9 · 스위치는 즉시 반영에만) · 리워드 · 전면 비율 막대는 % 숫자 칸으로.
+// 토스광고 위치 칸은 저장 단추가 따로 있는 폼이라 켜기는 체크(위키 lds §14-9 · 스위치는 즉시 반영에만) · 비율(0 ~ 100%)은 LDS 슬라이더(§13-9).
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 
 import { Button } from '../lds/button';
 import { Skeleton } from '../lds/common';
+import { Slider } from '../lds/common-client';
 import { Panel, Text } from '../lds/content';
 import { Columns, PageStack, StatePager, Stack } from '../lds/parts-finance';
 import { Cluster, TileGrid, ValueTile } from '../lds/parts-ops';
@@ -89,7 +90,6 @@ const getLocationLabel = (location: string) =>
   LOCATION_LABELS[location] ?? location;
 /** 숫자 칸 — 빈 칸 · 글자는 0(옛 type=number 칸과 같음) */
 const toNumber = (v: string) => Number(v) || 0;
-const clampRatio = (v: string) => Math.min(RATIO_MAX, Math.max(0, toNumber(v)));
 
 // ── 시청 통계 ──
 const StatsSubTab = () => {
@@ -391,20 +391,14 @@ const AdFieldSection = ({
           onFieldChange(position, fields.enabledField, e.target.checked)
         }
       />
-      <Field id={`${id}-ratio`} label={fields.ratioLabel}>
-        <AmountInput
-          id={`${id}-ratio`}
-          unit="%"
-          value={ratio}
-          onChange={(e) =>
-            onFieldChange(
-              position,
-              fields.ratioField,
-              clampRatio(e.target.value)
-            )
-          }
-        />
-      </Field>
+      <Slider
+        label={fields.ratioLabel}
+        name={`${id}-ratio`}
+        value={ratio}
+        max={RATIO_MAX}
+        unit="%"
+        onChange={(next) => onFieldChange(position, fields.ratioField, next)}
+      />
       <Field id={`${id}-group`} label={fields.groupIdLabel}>
         <TextInput
           id={`${id}-group`}
@@ -599,24 +593,21 @@ const RewardAdPositionCard = ({
         </Panel>
 
         {bothEnabled && (
-          <Field
-            id={id('ratio')}
-            label="리워드 광고 비율"
-            help={`리워드 ${state.rewardedAdRatio}% · 전면 ${RATIO_MAX - state.rewardedAdRatio}%`}
-          >
-            <AmountInput
-              id={id('ratio')}
-              unit="%"
+          <Stack>
+            <Slider
+              label="리워드 광고 비율"
+              name={id('ratio')}
               value={state.rewardedAdRatio}
-              onChange={(e) =>
-                onFieldChange(
-                  position,
-                  'rewardedAdRatio',
-                  clampRatio(e.target.value)
-                )
+              max={RATIO_MAX}
+              unit="%"
+              onChange={(next) =>
+                onFieldChange(position, 'rewardedAdRatio', next)
               }
             />
-          </Field>
+            <Text tone="faint" size="meta">
+              {`리워드 ${state.rewardedAdRatio}% · 전면 ${RATIO_MAX - state.rewardedAdRatio}%`}
+            </Text>
+          </Stack>
         )}
 
         <Checkbox

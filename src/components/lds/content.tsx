@@ -1,4 +1,4 @@
-// 🔁 LDS 사본 — 원본 lumpen-admin/src/components/lds/(button.tsx 는 src/components/ui/button.tsx) · lds.css 1.18.0 · 어드민 main d5bc7e0 · 2026-12-06 복사(M-047). 고친 것: 단추 import 경로 · CSS 경로(styles/lds/)뿐 — 모양은 원본에서 고친다.
+// 🔁 LDS 사본 — 원본 lumpen-admin/src/components/lds/(button.tsx 는 src/components/ui/button.tsx) · lds.css 1.19.0 · 어드민 브랜치 beb2dae(PR 150 · 승인 전) · 2026-12-06 복사(M-047). 고친 것: 단추 import 경로 · CSS 경로(styles/lds/)뿐 — 모양은 원본에서 고친다.
 // @ds-version 1.10.0 — LDS 내용 부품(M-088 · 위키 lds §14-10): 글자 · 링크 · 번호 단계 · 체크 목록 · 이름-값 줄 · 글 다듬기 · 안쪽 상자 · 한 줄 폼.
 // 화면은 부품 + 옵션으로만 짠다(§14-0-b) — 글자 색을 화면에서 칠하지 않고 Text tone 으로 고른다. 서버 컴포넌트로 쓴다(상태 없음).
 // 🔴 복붙 이식 대상: 외부 util import 금지(cn 번들) · 색은 lds.css 시맨틱 토큰만 · 링크는 linkAs 로 받는다.

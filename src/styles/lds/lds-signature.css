@@ -1,4 +1,4 @@
-/* 🔁 LDS 사본 — 원본 lumpen-admin/src/styles/lds-signature.css · lds.css 1.18.0 · 어드민 main d5bc7e0 · 2026-12-06 복사(M-047). 모양은 원본에서 고친다. */
+/* 🔁 LDS 사본 — 원본 lumpen-admin/src/styles/lds-signature.css · lds.css 1.19.0 · 어드민 브랜치 beb2dae(PR 150 · 승인 전) · 2026-12-06 복사(M-047). 모양은 원본에서 고친다. */
 /* LDS 시그니처 색 옵션 (M-074 · 위키 lds §13-5) — 럼펜 주 색 = 라즈베리. 나머지 다섯 색은 바꿔 끼우는 옵션.
    바꿔 끼우기: 화면 하나 → 그 .lds-scope 에 data-lds-accent="<id>" · 기본 색 자체 → 아래 기본 블록 값을 다른 색 값으로.
    🔴 .lds-scope 안에서만 듣는다(:root 주 버튼 색 · 기존 화면은 그대로). 블록 안에는 주 색 토큰 넷만(lds-signature.test.ts 가 막는다 · 흰 글자 대비 4.5:1 이상). */

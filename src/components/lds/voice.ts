@@ -1,4 +1,4 @@
-// 🔁 LDS 사본 — 원본 lumpen-admin/src/components/lds/(button.tsx 는 src/components/ui/button.tsx) · lds.css 1.18.0 · 어드민 main d5bc7e0 · 2026-12-06 복사(M-047). 고친 것: 단추 import 경로 · CSS 경로(styles/lds/)뿐 — 모양은 원본에서 고친다.
+// 🔁 LDS 사본 — 원본 lumpen-admin/src/components/lds/(button.tsx 는 src/components/ui/button.tsx) · lds.css 1.19.0 · 어드민 브랜치 beb2dae(PR 150 · 승인 전) · 2026-12-06 복사(M-047). 고친 것: 단추 import 경로 · CSS 경로(styles/lds/)뿐 — 모양은 원본에서 고친다.
 // M-076 · M-077 말투(위키 lds §13-6 · §13-7) — LDS 화면의 빈 화면 · 안내 문구 원본은 여기 한 곳.
 // 해요체는 그대로(글쓰기 기준 §5) · 럼펜 말투는 만든 사람이 직접 말하듯 짧고 담백하게, 빈 화면엔 다음 걸음 한 줄.
 // 🔴 기능 안내(저장 안 됨 · 승인 막힘)는 여기 두지 않는다 — 말투로 바꾸면 안 되는 문장이다.

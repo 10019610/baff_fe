@@ -14,6 +14,7 @@ import {
   Badge,
   DetailSection,
   Field,
+  NumberInput,
   ReportTable,
   TextInput,
   type TableColumn,
@@ -82,6 +83,8 @@ type DailyKey =
   | 'retentionD1Total';
 
 const POSITION_OTHER = 'OTHER';
+/** 시청률 · 리텐션(%) 칸 — 소수 둘째 자리까지(소수 자판) */
+const DECIMAL_STEP = 0.01;
 
 type DailyForm = Partial<Record<DailyKey, number | null>>;
 
@@ -533,14 +536,14 @@ const AdMetricInputSubTab = () => {
           <NumField
             label="D1 리텐션 신규"
             unit="%"
-            step="0.01"
+            step={DECIMAL_STEP}
             value={daily.retentionD1New}
             onChange={(v) => setDailyField('retentionD1New', v)}
           />
           <NumField
             label="D1 리텐션 전체"
             unit="%"
-            step="0.01"
+            step={DECIMAL_STEP}
             value={daily.retentionD1Total}
             onChange={(v) => setDailyField('retentionD1Total', v)}
           />
@@ -729,7 +732,7 @@ const FourAxisGrid = ({
 }) => (
   <Columns layout="tiles">
     <NumField label="노출" unit="건" value={daily[impressionKey]} onChange={(v) => onChange(impressionKey, v)} />
-    <NumField label="시청률" unit="%" step="0.01" value={daily[ctrKey]} onChange={(v) => onChange(ctrKey, v)} />
+    <NumField label="시청률" unit="%" step={DECIMAL_STEP} value={daily[ctrKey]} onChange={(v) => onChange(ctrKey, v)} />
     <NumField label="eCPM" unit="원" value={daily[ecpmKey]} onChange={(v) => onChange(ecpmKey, v)} />
     <NumField label="수익" unit="원" value={daily[revenueKey]} onChange={(v) => onChange(revenueKey, v)} />
   </Columns>
@@ -780,7 +783,7 @@ const PositionRow = ({
       ) : null}
       <Columns layout="tiles">
         <NumField label="노출" unit="건" value={getValue('impression')} onChange={(v) => onChange('impression', v)} />
-        <NumField label="시청률" unit="%" step="0.01" value={getValue('ctrReported')} onChange={(v) => onChange('ctrReported', v)} />
+        <NumField label="시청률" unit="%" step={DECIMAL_STEP} value={getValue('ctrReported')} onChange={(v) => onChange('ctrReported', v)} />
         <NumField label="eCPM" unit="원" value={getValue('ecpmReported')} onChange={(v) => onChange('ecpmReported', v)} />
         <NumField label="수익" unit="원" value={getValue('revenue')} onChange={(v) => onChange('revenue', v)} />
       </Columns>
@@ -788,7 +791,7 @@ const PositionRow = ({
   );
 };
 
-/** 숫자 칸 — 이름(단위) → 숫자 입력. 값이 없으면 빈 칸. */
+/** 숫자 칸 — 이름 → LDS 숫자 칸(단위는 칸 안 오른쪽). step 을 안 주면 'any' — 옛 화면처럼 소수(eCPM · 수익)도 받는다. 값이 없으면 빈 칸. */
 const NumField = ({
   label,
   unit,
@@ -798,19 +801,17 @@ const NumField = ({
 }: {
   label: string;
   unit: string;
-  step?: string;
+  step?: number;
   value: number | string | null | undefined;
   onChange: (raw: string) => void;
 }) => {
   const id = useId();
   return (
-    <Field id={id} label={`${label} (${unit})`}>
-      <input
+    <Field id={id} label={label}>
+      <NumberInput
         id={id}
-        className="lds-input"
-        type="number"
-        inputMode="decimal"
-        step={step}
+        unit={unit}
+        step={step ?? 'any'}
         value={value === null || value === undefined ? '' : String(value)}
         onChange={(e) => onChange(e.target.value)}
       />

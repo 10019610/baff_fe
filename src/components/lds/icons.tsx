@@ -1,5 +1,5 @@
-// 🔁 LDS 사본 — 원본 lumpen-admin/src/components/lds/(button.tsx 는 src/components/ui/button.tsx) · lds.css 1.18.0 · 어드민 main d5bc7e0 · 2026-12-06 복사(M-047). 고친 것: 단추 import 경로 · CSS 경로(styles/lds/)뿐 — 모양은 원본에서 고친다.
-// @ds-version 1.9.0 — LDS 아이콘(M-078 · 위키 lds §14-8). 그림은 lucide v0.577.0 에서 옮겨 담았다(ISC 허가 · https://lucide.dev/license).
+// 🔁 LDS 사본 — 원본 lumpen-admin/src/components/lds/(button.tsx 는 src/components/ui/button.tsx) · lds.css 1.19.0 · 어드민 브랜치 beb2dae(PR 150 · 승인 전) · 2026-12-06 복사(M-047). 고친 것: 단추 import 경로 · CSS 경로(styles/lds/)뿐 — 모양은 원본에서 고친다.
+// @ds-version 1.10.0 — LDS 아이콘(M-078 · 위키 lds §14-8) · 저장 · 방패 · 사람 더하기 · 도는 아이콘(1.10.0 §13-9). 그림은 lucide v0.577.0 에서 옮겨 담았다(ISC 허가 · https://lucide.dev/license).
 // 🔴 복붙 이식 대상: 외부 묶음 import 금지 · 색은 글자 색(currentColor)을 따른다.
 // 새 아이콘은 node_modules/lucide-react/dist/esm/icons/<이름>.js 의 __iconNode 를 그대로 옮겨 더한다.
 
@@ -59,6 +59,9 @@ const ICONS = {
   'lock': [["rect",{"width":"18", "height":"11", "x":"3", "y":"11", "rx":"2", "ry":"2"}], ["path",{"d":"M7 11V7a5 5 0 0 1 10 0v4"}]],
   'trending-up': [["path",{"d":"M16 7h6v6"}], ["path",{"d":"m22 7-8.5 8.5-5-5L2 17"}]],
   'trending-down': [["path",{"d":"M16 17h6v-6"}], ["path",{"d":"m22 17-8.5-8.5-5 5L2 7"}]],
+  'save': [["path",{"d":"M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"}], ["path",{"d":"M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"}], ["path",{"d":"M7 3v4a1 1 0 0 0 1 1h7"}]],
+  'shield-check': [["path",{"d":"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"}], ["path",{"d":"m9 12 2 2 4-4"}]],
+  'user-plus': [["path",{"d":"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"}], ["circle",{"cx":"9", "cy":"7", "r":"4"}], ["line",{"x1":"19", "x2":"19", "y1":"8", "y2":"14"}], ["line",{"x1":"22", "x2":"16", "y1":"11", "y2":"11"}]],
 } satisfies Record<string, IconNode>
 
 export type IconName = keyof typeof ICONS
@@ -67,9 +70,23 @@ export const ICON_NAMES = Object.keys(ICONS) as IconName[]
 const SIZES = { small: 16, medium: 20, large: 24 } as const
 const STROKE = 1.75
 
-/** 아이콘 — 크기 셋(16 · 20 · 24) · 선 1.75 고정 · 글자 색을 따른다. 뜻이 있으면 label(화면 읽기), 없으면 숨김. */
-export function Icon({ name, size = 'medium', label, className }: { name: IconName; size?: keyof typeof SIZES; label?: string; className?: string }) {
+/** 아이콘 — 크기 셋(16 · 20 · 24) · 선 1.75 고정 · 글자 색을 따른다. 뜻이 있으면 label(화면 읽기), 없으면 숨김.
+ *  🆕 §13-9 spin = 제자리에서 돈다(로딩 · 다시 불러오는 중) — 「동작 줄이기」면 느리게. */
+export function Icon({
+  name,
+  size = 'medium',
+  label,
+  className,
+  spin = false,
+}: {
+  name: IconName
+  size?: keyof typeof SIZES
+  label?: string | undefined
+  className?: string | undefined
+  spin?: boolean | undefined
+}) {
   const px = SIZES[size]
+  const cls = ['lds-icon', spin ? 'lds-icon--spin' : null, className].filter(Boolean).join(' ')
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
@@ -81,7 +98,7 @@ export function Icon({ name, size = 'medium', label, className }: { name: IconNa
       strokeWidth={STROKE}
       strokeLinecap="round"
       strokeLinejoin="round"
-      className={className ? `lds-icon ${className}` : 'lds-icon'}
+      className={cls}
       role={label ? 'img' : undefined}
       aria-label={label}
       aria-hidden={label ? undefined : true}

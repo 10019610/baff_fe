@@ -1,8 +1,8 @@
-// 🔁 LDS 사본 — 원본 lumpen-admin/src/components/lds/(button.tsx 는 src/components/ui/button.tsx) · lds.css 1.18.0 · 어드민 main d5bc7e0 · 2026-12-06 복사(M-047). 고친 것: 단추 import 경로 · CSS 경로(styles/lds/)뿐 — 모양은 원본에서 고친다.
-// @ds-version 1.9.0 — LDS 공통 부품(M-087 · 위키 lds §14-9): 빈 화면 · 로딩 뼈대 · 검색칸 · 거르기 칩 · 활동 기록 · 로그인 틀.
+// 🔁 LDS 사본 — 원본 lumpen-admin/src/components/lds/(button.tsx 는 src/components/ui/button.tsx) · lds.css 1.19.0 · 어드민 브랜치 beb2dae(PR 150 · 승인 전) · 2026-12-06 복사(M-047). 고친 것: 단추 import 경로 · CSS 경로(styles/lds/)뿐 — 모양은 원본에서 고친다.
+// @ds-version 1.10.0 — LDS 공통 부품(M-087 · 위키 lds §14-9): 빈 화면 · 로딩 뼈대 · 검색칸 · 거르기 칩 · 활동 기록 · 로그인 틀. 사진 칸 · 폰 미리보기 · 프로필 · 점 줄(1.10.0 §13-9).
 // 다른 웹 프로젝트 세 곳 이상이 쓰는데 LDS 에 없던 것. 서버 컴포넌트로 쓴다(상태 없음 · 주소가 상태).
 // 🔴 복붙 이식 대상: 외부 util import 금지(cn 번들) · 색은 lds.css 시맨틱 토큰만 · 링크는 linkAs 로 받는다.
-import type { ComponentType, ReactNode } from 'react'
+import type { ComponentType, CSSProperties, ReactNode } from 'react'
 import { clsx, type ClassValue } from 'clsx'
 
 import { Icon, type IconName } from './icons'
@@ -284,5 +284,111 @@ export function LoginFrame({ appName, tagline, error, mark, children }: { appNam
         {children}
       </div>
     </main>
+  )
+}
+
+// ── 사진 칸(🆕 §13-9) ──
+/** 작은 네모 사진 — sm 48 · md 80 · 꽉 채워 자른다. src 가 없으면 그림 아이콘 + 화면 읽기 「사진 없음」. */
+export function ImageThumb({ src, alt, size = 'md', emptyLabel = '사진 없음' }: { src?: string | undefined; alt: string; size?: 'sm' | 'md'; emptyLabel?: string }) {
+  if (!src)
+    return (
+      <span className={cn('lds-thumb', `lds-thumb--${size}`, 'lds-thumb--empty')} role="img" aria-label={emptyLabel}>
+        <Icon name="image" size={size === 'sm' ? 'small' : 'medium'} />
+      </span>
+    )
+  return (
+    <span className={cn('lds-thumb', `lds-thumb--${size}`)}>
+      {/* eslint-disable-next-line @next/next/no-img-element -- 복붙 이식 부품(프레임워크 이미지 부품에 묶이지 않게) */}
+      <img src={src} alt={alt} loading="lazy" />
+    </span>
+  )
+}
+
+// ── 폰 화면 축소 미리보기(🆕 §13-9) ──
+const DEVICE_W = 375
+const DEVICE_H = 812
+const DEVICE_SCALE = 0.5
+
+/** 폰 테두리 안에 children 을 실제 폭(기본 375 × 812)으로 그리고 scale 만큼 줄여 보인다. 안쪽은 눌러지지 않는다(inert) — 보기 전용. */
+export function DeviceFrame({
+  label,
+  scale = DEVICE_SCALE,
+  width = DEVICE_W,
+  height = DEVICE_H,
+  children,
+}: {
+  /** 화면 읽기 이름(「홈 화면 미리보기」) */
+  label: string
+  scale?: number
+  width?: number
+  height?: number
+  children: ReactNode
+}) {
+  const box = { '--lds-device-w': `${width * scale}px`, '--lds-device-h': `${height * scale}px` } as CSSProperties
+  const screen = { width, height, transform: `scale(${scale})` } as CSSProperties
+  return (
+    <figure className="lds-device" style={box} aria-label={label} role="group">
+      <div className="lds-device__screen" style={screen} inert>
+        {children}
+      </div>
+    </figure>
+  )
+}
+
+/** 미리보기 안 한 자리 — highlight 면 주 색 테두리 + 이름(배너 · 광고 자리가 어디인지) */
+export function DeviceSlot({ highlight = false, label, children }: { highlight?: boolean; label?: string | undefined; children?: ReactNode }) {
+  return (
+    <div className={cn('lds-device__slot', highlight && 'lds-device__slot--highlight')}>
+      {highlight && label ? <span className="lds-device__slot-label">{label}</span> : null}
+      {children}
+    </div>
+  )
+}
+
+// ── 프로필 동그라미(🆕 §13-9) ──
+/** 사진이 있으면 사진, 없으면 이름 첫 글자 · sm 28 · md 36 · lg 48 · 화면 읽기 = 이름. */
+export function Avatar({ name, src, size = 'md' }: { name: string; src?: string | undefined; size?: 'sm' | 'md' | 'lg' }) {
+  const initial = Array.from(name.trim())[0] ?? '?'
+  return (
+    <span className={cn('lds-avatar', `lds-avatar--${size}`)} role="img" aria-label={name}>
+      {src ? (
+        // eslint-disable-next-line @next/next/no-img-element -- 복붙 이식 부품
+        <img src={src} alt="" loading="lazy" />
+      ) : (
+        <span aria-hidden="true">{initial.toUpperCase()}</span>
+      )}
+    </span>
+  )
+}
+
+// ── 점 줄(🆕 §13-9) ──
+export type DotItem = { label: string; on: boolean }
+
+/** 칸마다 점 하나 — 켜짐 주 색 · 꺼짐 회색(7일 출석 등). 화면 읽기는 칸마다 「월 했어요」. showLabels 면 점 아래 작은 이름. */
+export function DotStrip({
+  label,
+  items,
+  showLabels = false,
+  onText = '했어요',
+  offText = '안 했어요',
+}: {
+  label: string
+  items: DotItem[]
+  showLabels?: boolean
+  onText?: string
+  offText?: string
+}) {
+  return (
+    <ul className={cn('lds-dots', showLabels && 'lds-dots--labels')} aria-label={label}>
+      {items.map((d, i) => (
+        <li key={`${d.label}-${i}`} className="lds-dots__item">
+          <span className={cn('lds-dots__dot', d.on && 'lds-dots__dot--on')} aria-hidden="true" />
+          {showLabels ? <span className="lds-dots__label" aria-hidden="true">{d.label}</span> : null}
+          <span className="lds-sr-only">
+            {d.label} {d.on ? onText : offText}
+          </span>
+        </li>
+      ))}
+    </ul>
   )
 }

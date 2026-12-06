@@ -6,8 +6,8 @@ import { Button } from '../lds/button';
 import { EmptyState, FilterChips, Skeleton } from '../lds/common';
 import {
   Badge,
+  ListTable,
   PageHead,
-  ReportTable,
   type BadgeTone,
   type TableColumn,
 } from '../lds/patterns';
@@ -148,11 +148,21 @@ const AdminBattleManagement = () => {
   else
     body = (
       <Card padding="none">
-        <ReportTable
+        <ListTable
           caption="대결 목록"
           columns={COLUMNS}
           rows={battleList}
           rowKey={(b) => String(b.battleId)}
+          narrow={(b) => ({
+            title: b.name,
+            meta: [
+              b.hostNickname,
+              `${b.participantCount} / ${b.maxParticipants}명`,
+              `${b.durationDays}일`,
+              formatDate(b.regDateTime),
+            ].join(' · '),
+            trailing: <StatusBadge status={b.status} />,
+          })}
         />
       </Card>
     );

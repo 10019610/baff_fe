@@ -1,11 +1,11 @@
 // M-047 어드민 사용자 목록 — LDS 부품으로만 짠다(위키 lds §14-0-b). API · 쿼리 키 · 검색 · 상태 거르기 · 쪽 넘기기는 옛 화면 그대로.
-// 줄을 누르면 상세(/admin/users/:id) · 역할 · 상태 바꾸기는 확인 창을 한 번 거친다(상세 화면과 같은 확인 창).
+// 줄을 누르면 상세(/admin/users/:id) · 역할 · 상태 바꾸기는 줄 작업 단추(폰에서도 보임) → 확인 창을 한 번 거친다(상세 화면과 같은 확인 창).
 // 「이번 주 신규」 숫자 칸은 지웠다 — 첫 쪽 사용자만 세서 틀린 숫자 · 대시보드에 서버 값이 있다(설계 §3).
 import { useCallback, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { Button } from '../lds/button';
-import { FilterChips, Skeleton } from '../lds/common';
+import { Avatar, FilterChips, Skeleton } from '../lds/common';
 import { DescriptionList, Text } from '../lds/content';
 import {
   DetailSection,
@@ -148,6 +148,17 @@ const AdminUserManagement = () => {
   };
 
   const columns: TableColumn<AdminUserListItem>[] = [
+    {
+      key: 'avatar',
+      label: '프로필',
+      cell: (u) => (
+        <Avatar
+          name={u.nickname}
+          src={u.profileImageUrl || undefined}
+          size="sm"
+        />
+      ),
+    },
     { key: 'nickname', label: '사용자', strong: true, cell: (u) => u.nickname },
     { key: 'email', label: '이메일', faint: true, cell: (u) => u.email },
     { key: 'role', label: '권한', cell: (u) => <RoleBadge role={u.role} /> },
@@ -178,47 +189,44 @@ const AdminUserManagement = () => {
       faint: true,
       cell: (u) => formatDate(u.regDateTime),
     },
-    {
-      key: 'actions',
-      label: '관리',
-      cell: (u) => (
-        <Inline>
-          <Button
-            color="light"
-            variant="weak"
-            size="small"
-            disabled={roleMutation.isPending}
-            onClick={() =>
-              ask({
-                kind: 'role',
-                userId: u.userId,
-                nickname: u.nickname,
-                next: nextRole(u.role),
-              })
-            }
-          >
-            {roleActionLabel(u.role)}
-          </Button>
-          <Button
-            color="light"
-            variant="weak"
-            size="small"
-            disabled={statusMutation.isPending}
-            onClick={() =>
-              ask({
-                kind: 'status',
-                userId: u.userId,
-                nickname: u.nickname,
-                next: nextStatus(u.status),
-              })
-            }
-          >
-            {statusActionLabel(u.status)}
-          </Button>
-        </Inline>
-      ),
-    },
   ];
+
+  const rowActions = (u: AdminUserListItem) => (
+    <Inline>
+      <Button
+        color="light"
+        variant="weak"
+        size="small"
+        disabled={roleMutation.isPending}
+        onClick={() =>
+          ask({
+            kind: 'role',
+            userId: u.userId,
+            nickname: u.nickname,
+            next: nextRole(u.role),
+          })
+        }
+      >
+        {roleActionLabel(u.role)}
+      </Button>
+      <Button
+        color="light"
+        variant="weak"
+        size="small"
+        disabled={statusMutation.isPending}
+        onClick={() =>
+          ask({
+            kind: 'status',
+            userId: u.userId,
+            nickname: u.nickname,
+            next: nextStatus(u.status),
+          })
+        }
+      >
+        {statusActionLabel(u.status)}
+      </Button>
+    </Inline>
+  );
 
   const filtered = statusFilter !== 'ALL' || searchTerm !== '';
   const pageNote = (
@@ -305,6 +313,7 @@ const AdminUserManagement = () => {
             rows={userList}
             rowKey={(u) => String(u.userId)}
             rowHref={userHref}
+            rowActions={rowActions}
             narrow={(u) => ({
               title: u.nickname,
               meta: [
