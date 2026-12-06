@@ -1,20 +1,30 @@
-import { useState } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+// M-047 스마트발송 — 발송 지점마다 설정 · 수동 실행 · 최근 이력. 동작(API · 검증)은 옛 화면 그대로, 브라우저 알림은 LDS 잠깐 알림으로.
+import { useCallback, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+
+import { Button } from '../lds/button';
+import { EmptyState, Skeleton } from '../lds/common';
+import { TextArea } from '../lds/common-client';
+import { DescriptionList, Panel, Text } from '../lds/content';
+import { Inline, PageStack, Stack } from '../lds/parts-finance';
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '../ui/card';
-import { Button } from '../ui/button';
+  AmountInput,
+  Badge,
+  Checkbox,
+  DetailSection,
+  Field,
+  Form,
+  PageHead,
+  ReportTable,
+  TextInput,
+  type TableColumn,
+} from '../lds/patterns';
+import { Dropdown } from '../lds/pickers';
+import { Notice, Toast, type ToastTone } from '../lds/shell';
 import { adminApi } from '../../services/api/admin.api';
-import { Send, Play } from 'lucide-react';
 
 type SmartPushTargetStrategy =
-  | 'ALL_TOSS_USERS'
-  | 'ACTIVE_LAST_7_DAYS_NOT_ATTENDED'
-  | 'BALANCE_OVER_100G';
+  'ALL_TOSS_USERS' | 'ACTIVE_LAST_7_DAYS_NOT_ATTENDED' | 'BALANCE_OVER_100G';
 
 interface SmartPushConfig {
   id: number;
@@ -49,6 +59,17 @@ const STRATEGY_LABELS: Record<SmartPushTargetStrategy, string> = {
   BALANCE_OVER_100G: '100g 이상 보유',
 };
 
+const STRATEGY_OPTIONS = (
+  Object.keys(STRATEGY_LABELS) as SmartPushTargetStrategy[]
+).map((value) => ({
+  value,
+  label: STRATEGY_LABELS[value],
+}));
+
+/** 기준일 칸이 비었을 때 보이는 값(옛 화면 그대로) */
+const DEFAULT_THRESHOLD_DAYS = 7;
+const HISTORY_SIZE = 20;
+
 const DEFAULT_CONFIGS: Array<{
   pushType: string;
   title: string;
@@ -75,10 +96,44 @@ const DEFAULT_CONFIGS: Array<{
   },
 ];
 
+const errorMessage = (err: unknown, fallback: string) =>
+  (err as { response?: { data?: { message?: string } } })?.response?.data
+    ?.message ?? fallback;
+
+const historyColumns: TableColumn<SmartPushHistory>[] = [
+  {
+    key: 'type',
+    label: '종류',
+    strong: true,
+    cell: (h) => PUSH_TYPE_LABELS[h.pushType] ?? h.pushType,
+  },
+  { key: 'user', label: '사용자 ID', num: true, cell: (h) => h.userId },
+  {
+    key: 'success',
+    label: '결과',
+    cell: (h) => (
+      <Badge tone={h.success ? 'positive' : 'danger'}>
+        {h.success ? '성공' : '실패'}
+      </Badge>
+    ),
+  },
+  { key: 'response', label: '응답', faint: true, cell: (h) => h.apiResponse },
+  {
+    key: 'at',
+    label: '일시',
+    faint: true,
+    cell: (h) => new Date(h.regDateTime).toLocaleString('ko'),
+  },
+];
+
 export const AdminSmartPushManagement = () => {
   const queryClient = useQueryClient();
   const [editingType, setEditingType] = useState<string | null>(null);
   const [editForm, setEditForm] = useState<Partial<SmartPushConfig>>({});
+  const [toast, setToast] = useState<{ text: string; tone: ToastTone } | null>(
+    null
+  );
+  const closeToast = useCallback(() => setToast(null), []);
 
   const { data: configs = [], isLoading } = useQuery<SmartPushConfig[]>({
     queryKey: ['adminSmartPushConfigs'],
@@ -90,7 +145,7 @@ export const AdminSmartPushManagement = () => {
     queryKey: ['adminSmartPushHistory'],
     queryFn: () =>
       adminApi
-        .getSmartPushHistory({ page: 0, size: 20 })
+        .getSmartPushHistory({ page: 0, size: HISTORY_SIZE })
         .then((res) => res.data),
     retry: 1,
   });
@@ -108,10 +163,10 @@ export const AdminSmartPushManagement = () => {
       setEditingType(null);
     },
     onError: (err: unknown) => {
-      const msg =
-        (err as { response?: { data?: { message?: string } } })?.response?.data
-          ?.message ?? '저장에 실패했습니다.';
-      alert(msg);
+      setToast({
+        text: errorMessage(err, '저장하지 못했어요. 다시 시도해 주세요.'),
+        tone: 'danger',
+      });
     },
   });
 
@@ -119,13 +174,13 @@ export const AdminSmartPushManagement = () => {
     mutationFn: (pushType: string) => adminApi.triggerSmartPush(pushType),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['adminSmartPushHistory'] });
-      alert('스마트발송이 실행되었습니다.');
+      setToast({ text: '스마트발송을 실행했어요', tone: 'positive' });
     },
     onError: (err: unknown) => {
-      const msg =
-        (err as { response?: { data?: { message?: string } } })?.response?.data
-          ?.message ?? '실행에 실패했습니다.';
-      alert(msg);
+      setToast({
+        text: errorMessage(err, '실행하지 못했어요. 다시 시도해 주세요.'),
+        tone: 'danger',
+      });
     },
   });
 
@@ -159,299 +214,224 @@ export const AdminSmartPushManagement = () => {
     !editForm.templateCode || editForm.templateCode.trim() === '';
   const cannotEnable = (editForm.enabled ?? false) && isTemplateCodeBlank;
 
+  const triggerHint = (config?: SmartPushConfig) => {
+    if (!config?.templateCode) return '템플릿 코드를 먼저 입력해 주세요';
+    if (!config.enabled) return '먼저 켜 주세요';
+    return undefined;
+  };
+
+  const editPanel = (pushType: string) => (
+    <Panel>
+      <Form density="compact" onSubmit={(e) => e.preventDefault()}>
+        <Field
+          id={`${pushType}-template`}
+          label="템플릿 코드"
+          help="토스 콘솔에서 검수를 마친 템플릿 코드를 적어 주세요. 비어 있으면 켤 수 없어요."
+        >
+          <TextInput
+            id={`${pushType}-template`}
+            value={editForm.templateCode ?? ''}
+            onChange={(e) =>
+              setEditForm({ ...editForm, templateCode: e.target.value })
+            }
+            placeholder="예: changeup-attendance-reminder"
+          />
+        </Field>
+        <Field id={`${pushType}-target`} label="발송 대상">
+          <Dropdown
+            id={`${pushType}-target`}
+            label="발송 대상"
+            options={STRATEGY_OPTIONS}
+            value={editForm.targetStrategy ?? 'ALL_TOSS_USERS'}
+            onChange={(v) =>
+              setEditForm({
+                ...editForm,
+                targetStrategy: v as SmartPushTargetStrategy,
+              })
+            }
+          />
+        </Field>
+        <Checkbox
+          label="활성화"
+          checked={editForm.enabled ?? false}
+          onChange={(e) =>
+            setEditForm({ ...editForm, enabled: e.target.checked })
+          }
+        />
+        {cannotEnable && (
+          <Notice
+            tone="danger"
+            title="켜려면 템플릿 코드를 먼저 입력해 주세요"
+          />
+        )}
+        <Field id={`${pushType}-title`} label="제목" help="참고용이에요.">
+          <TextInput
+            id={`${pushType}-title`}
+            value={editForm.title ?? ''}
+            onChange={(e) =>
+              setEditForm({ ...editForm, title: e.target.value })
+            }
+          />
+        </Field>
+        <Field id={`${pushType}-body`} label="본문" help="참고용이에요.">
+          <TextArea
+            id={`${pushType}-body`}
+            minRows={2}
+            value={editForm.body ?? ''}
+            onChange={(e) => setEditForm({ ...editForm, body: e.target.value })}
+          />
+        </Field>
+        <Field id={`${pushType}-link`} label="딥링크">
+          <TextInput
+            id={`${pushType}-link`}
+            value={editForm.deepLink ?? ''}
+            onChange={(e) =>
+              setEditForm({ ...editForm, deepLink: e.target.value })
+            }
+          />
+        </Field>
+        {editForm.targetStrategy === 'BALANCE_OVER_100G' && (
+          <Field id={`${pushType}-days`} label="기준일">
+            <AmountInput
+              id={`${pushType}-days`}
+              unit="일"
+              value={editForm.thresholdDays ?? DEFAULT_THRESHOLD_DAYS}
+              onChange={(e) =>
+                setEditForm({
+                  ...editForm,
+                  thresholdDays: Number(e.target.value) || 0,
+                })
+              }
+            />
+          </Field>
+        )}
+        <Inline justify="end">
+          <Button
+            color="light"
+            variant="weak"
+            onClick={() => setEditingType(null)}
+          >
+            취소
+          </Button>
+          <Button
+            onClick={handleSave}
+            loading={updateMutation.isPending}
+            disabled={cannotEnable}
+          >
+            저장
+          </Button>
+        </Inline>
+      </Form>
+    </Panel>
+  );
+
   return (
-    <div className="space-y-6">
-      {/* 발송 지점 설정 */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Send className="h-5 w-5" />
-            스마트발송 설정
-          </CardTitle>
-          <CardDescription>
-            토스 미니앱 사용자에게 기능성 푸시를 발송합니다. 토스 콘솔에서 검수
-            완료된 템플릿 코드를 입력한 뒤 활성화해주세요.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {isLoading ? (
-            <div className="text-center py-8 text-muted-foreground">
-              로딩 중...
-            </div>
-          ) : (
-            <div className="space-y-4">
-              {DEFAULT_CONFIGS.map(({ pushType }) => {
-                const config = getConfig(pushType);
-                const isEditing = editingType === pushType;
-                const triggerDisabled =
-                  !config?.templateCode ||
-                  !config?.enabled ||
-                  triggerMutation.isPending;
+    <PageStack width="content">
+      <PageHead
+        title="스마트발송"
+        description="토스 미니앱 사용자에게 기능성 푸시를 보내요. 토스 콘솔에서 검수를 마친 템플릿 코드를 입력한 뒤 켜 주세요."
+      />
 
-                return (
-                  <div key={pushType} className="border rounded-lg p-4">
-                    <div className="flex items-center justify-between mb-2">
-                      <div className="flex items-center gap-2">
-                        <span className="font-semibold">
-                          {PUSH_TYPE_LABELS[pushType]}
-                        </span>
-                        <span
-                          className={`text-xs px-2 py-0.5 rounded ${
-                            config?.enabled
-                              ? 'bg-green-100 text-green-700'
-                              : 'bg-gray-100 text-gray-500'
-                          }`}
-                        >
-                          {config?.enabled ? '활성' : '비활성'}
-                        </span>
-                        {config && !config.templateCode && (
-                          <span className="text-xs px-2 py-0.5 rounded bg-amber-100 text-amber-700">
-                            템플릿 코드 미입력
-                          </span>
-                        )}
-                      </div>
-                      <div className="flex gap-2">
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => handleEdit(pushType)}
-                        >
-                          설정
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => triggerMutation.mutate(pushType)}
-                          disabled={triggerDisabled}
-                          title={
-                            !config?.templateCode
-                              ? '템플릿 코드를 먼저 입력해주세요'
-                              : !config?.enabled
-                                ? '먼저 활성화해주세요'
-                                : ''
-                          }
-                        >
-                          <Play className="h-3 w-3 mr-1" />
-                          수동 실행
-                        </Button>
-                      </div>
-                    </div>
+      {isLoading ? (
+        <Skeleton shape="detail" rows={2} />
+      ) : (
+        DEFAULT_CONFIGS.map(({ pushType }) => {
+          const config = getConfig(pushType);
+          const triggerDisabled =
+            !config?.templateCode ||
+            !config?.enabled ||
+            triggerMutation.isPending;
+          return (
+            <DetailSection
+              key={pushType}
+              title={PUSH_TYPE_LABELS[pushType]}
+              actions={
+                <Inline>
+                  <Button
+                    color="light"
+                    variant="weak"
+                    size="small"
+                    onClick={() => handleEdit(pushType)}
+                  >
+                    설정
+                  </Button>
+                  <Button
+                    variant="weak"
+                    size="small"
+                    onClick={() => triggerMutation.mutate(pushType)}
+                    disabled={triggerDisabled}
+                    title={triggerHint(config)}
+                  >
+                    수동 실행
+                  </Button>
+                </Inline>
+              }
+            >
+              <Stack>
+                <Inline>
+                  <Badge tone={config?.enabled ? 'positive' : 'neutral'}>
+                    {config?.enabled ? '활성' : '비활성'}
+                  </Badge>
+                  {config && !config.templateCode && (
+                    <Badge tone="warning">템플릿 코드 미입력</Badge>
+                  )}
+                </Inline>
+                {config && (
+                  <DescriptionList
+                    items={[
+                      {
+                        label: '템플릿 코드',
+                        value: config.templateCode || '미입력',
+                      },
+                      {
+                        label: '발송 대상',
+                        value:
+                          STRATEGY_LABELS[config.targetStrategy] ??
+                          config.targetStrategy,
+                      },
+                      { label: '제목', value: config.title || '미설정' },
+                      { label: '딥링크', value: config.deepLink || '미설정' },
+                      ...(config.thresholdDays != null &&
+                      config.targetStrategy === 'BALANCE_OVER_100G'
+                        ? [
+                            {
+                              label: '기준일',
+                              value: `${config.thresholdDays}일`,
+                            },
+                          ]
+                        : []),
+                    ]}
+                  />
+                )}
+                {editingType === pushType && editPanel(pushType)}
+              </Stack>
+            </DetailSection>
+          );
+        })
+      )}
 
-                    {config && (
-                      <div className="text-sm text-gray-500 space-y-1">
-                        <div>
-                          템플릿 코드: {config.templateCode || '(미입력)'}
-                        </div>
-                        <div>
-                          발송 대상:{' '}
-                          {STRATEGY_LABELS[config.targetStrategy] ??
-                            config.targetStrategy}
-                        </div>
-                        <div>제목: {config.title || '(미설정)'}</div>
-                        <div>딥링크: {config.deepLink || '(미설정)'}</div>
-                        {config.thresholdDays != null &&
-                          config.targetStrategy === 'BALANCE_OVER_100G' && (
-                            <div>기준일: {config.thresholdDays}일</div>
-                          )}
-                      </div>
-                    )}
-
-                    {isEditing && (
-                      <div className="mt-4 p-3 bg-gray-50 rounded space-y-3">
-                        <div>
-                          <label className="text-sm font-medium">
-                            템플릿 코드 *
-                          </label>
-                          <input
-                            className="mt-1 w-full rounded border px-3 py-2 text-sm"
-                            value={editForm.templateCode ?? ''}
-                            onChange={(e) =>
-                              setEditForm({
-                                ...editForm,
-                                templateCode: e.target.value,
-                              })
-                            }
-                            placeholder="예: changeup-attendance-reminder"
-                          />
-                          <p className="text-xs text-gray-500 mt-1">
-                            토스 콘솔에서 검수 완료된 템플릿 코드를 입력하세요.
-                            비어 있으면 활성화할 수 없습니다.
-                          </p>
-                        </div>
-                        <div>
-                          <label className="text-sm font-medium">
-                            발송 대상
-                          </label>
-                          <select
-                            className="mt-1 w-full rounded border px-3 py-2 text-sm bg-white"
-                            value={editForm.targetStrategy ?? 'ALL_TOSS_USERS'}
-                            onChange={(e) =>
-                              setEditForm({
-                                ...editForm,
-                                targetStrategy: e.target
-                                  .value as SmartPushTargetStrategy,
-                              })
-                            }
-                          >
-                            <option value="ALL_TOSS_USERS">
-                              {STRATEGY_LABELS.ALL_TOSS_USERS}
-                            </option>
-                            <option value="ACTIVE_LAST_7_DAYS_NOT_ATTENDED">
-                              {STRATEGY_LABELS.ACTIVE_LAST_7_DAYS_NOT_ATTENDED}
-                            </option>
-                            <option value="BALANCE_OVER_100G">
-                              {STRATEGY_LABELS.BALANCE_OVER_100G}
-                            </option>
-                          </select>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <label className="text-sm font-medium">활성화</label>
-                          <input
-                            type="checkbox"
-                            checked={editForm.enabled ?? false}
-                            onChange={(e) =>
-                              setEditForm({
-                                ...editForm,
-                                enabled: e.target.checked,
-                              })
-                            }
-                          />
-                        </div>
-                        {cannotEnable && (
-                          <div className="text-xs text-red-600">
-                            활성화하려면 템플릿 코드를 먼저 입력해주세요.
-                          </div>
-                        )}
-                        <div>
-                          <label className="text-sm font-medium">
-                            제목 (참고용)
-                          </label>
-                          <input
-                            className="mt-1 w-full rounded border px-3 py-2 text-sm"
-                            value={editForm.title ?? ''}
-                            onChange={(e) =>
-                              setEditForm({
-                                ...editForm,
-                                title: e.target.value,
-                              })
-                            }
-                          />
-                        </div>
-                        <div>
-                          <label className="text-sm font-medium">
-                            본문 (참고용)
-                          </label>
-                          <textarea
-                            className="mt-1 w-full rounded border px-3 py-2 text-sm"
-                            rows={2}
-                            value={editForm.body ?? ''}
-                            onChange={(e) =>
-                              setEditForm({ ...editForm, body: e.target.value })
-                            }
-                          />
-                        </div>
-                        <div>
-                          <label className="text-sm font-medium">딥링크</label>
-                          <input
-                            className="mt-1 w-full rounded border px-3 py-2 text-sm"
-                            value={editForm.deepLink ?? ''}
-                            onChange={(e) =>
-                              setEditForm({
-                                ...editForm,
-                                deepLink: e.target.value,
-                              })
-                            }
-                          />
-                        </div>
-                        {editForm.targetStrategy === 'BALANCE_OVER_100G' && (
-                          <div>
-                            <label className="text-sm font-medium">
-                              기준일 (일)
-                            </label>
-                            <input
-                              type="number"
-                              className="mt-1 w-full rounded border px-3 py-2 text-sm"
-                              value={editForm.thresholdDays ?? 7}
-                              onChange={(e) =>
-                                setEditForm({
-                                  ...editForm,
-                                  thresholdDays: Number(e.target.value),
-                                })
-                              }
-                              min={1}
-                            />
-                          </div>
-                        )}
-                        <div className="flex justify-end gap-2">
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => setEditingType(null)}
-                          >
-                            취소
-                          </Button>
-                          <Button
-                            size="sm"
-                            onClick={handleSave}
-                            disabled={updateMutation.isPending || cannotEnable}
-                          >
-                            {updateMutation.isPending ? '저장 중...' : '저장'}
-                          </Button>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* 발송 이력 */}
-      <Card>
-        <CardHeader>
-          <CardTitle>발송 이력</CardTitle>
-          <CardDescription>최근 스마트발송 실행 이력</CardDescription>
-        </CardHeader>
-        <CardContent>
+      <DetailSection title="발송 이력">
+        <Stack>
+          <Text tone="sub" size="sub">
+            최근 스마트발송 실행 이력이에요.
+          </Text>
           {!historyData?.content?.length ? (
-            <div className="text-center py-8 text-muted-foreground">
-              발송 이력이 없습니다
-            </div>
+            <EmptyState icon="send" title="아직 발송 이력이 없어요" />
           ) : (
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b">
-                  <th className="text-left py-2">타입</th>
-                  <th className="text-left py-2">사용자 ID</th>
-                  <th className="text-left py-2">성공</th>
-                  <th className="text-left py-2">응답</th>
-                  <th className="text-left py-2">일시</th>
-                </tr>
-              </thead>
-              <tbody>
-                {historyData.content.map((h) => (
-                  <tr key={h.id} className="border-b">
-                    <td className="py-2">
-                      {PUSH_TYPE_LABELS[h.pushType] ?? h.pushType}
-                    </td>
-                    <td className="py-2">{h.userId}</td>
-                    <td className="py-2">{h.success ? '✓' : '✗'}</td>
-                    <td className="py-2 truncate max-w-[200px]">
-                      {h.apiResponse}
-                    </td>
-                    <td className="py-2">
-                      {new Date(h.regDateTime).toLocaleString('ko')}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <ReportTable
+              caption="발송 이력"
+              columns={historyColumns}
+              rows={historyData.content}
+              rowKey={(h) => String(h.id)}
+            />
           )}
-        </CardContent>
-      </Card>
-    </div>
+        </Stack>
+      </DetailSection>
+
+      <Toast open={toast !== null} onClose={closeToast} tone={toast?.tone}>
+        {toast?.text}
+      </Toast>
+    </PageStack>
   );
 };
 
