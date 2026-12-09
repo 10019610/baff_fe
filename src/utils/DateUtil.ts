@@ -116,13 +116,16 @@ const KST_TIME_ZONE = 'Asia/Seoul';
  * 기기 로컬시간이 아니라 KST 고정인 이유: 서버가 `DateTimeUtils.now()`에서
  * `ZoneId.of("Asia/Seoul")`로 못 박고 있다. 같은 축을 써야 어긋나지 않는다.
  */
-export const todayKst = (): string => {
+export const todayKst = (): string => dateKeyKst(new Date());
+
+/** 주어진 시각의 KST 날짜 'YYYY-MM-DD'. `toISOString().split('T')[0]` 대신 쓴다 (M-007) */
+export const dateKeyKst = (date: Date): string => {
   const parts = new Intl.DateTimeFormat('en-CA', {
     timeZone: KST_TIME_ZONE,
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
-  }).formatToParts(new Date());
+  }).formatToParts(date);
 
   const get = (type: string) => parts.find((part) => part.type === type)!.value;
   return `${get('year')}-${get('month')}-${get('day')}`;

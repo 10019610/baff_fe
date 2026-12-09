@@ -5,6 +5,8 @@
  * 런칭 D-일 = 2026-04-27 15:15 KST 고정 상수.
  */
 
+import { addDaysToDateKey, todayKst } from './DateUtil';
+
 /** 런칭 시각 (KST) */
 export const LAUNCH_AT_KST = '2026-04-27T15:15:00+09:00';
 
@@ -78,7 +80,5 @@ export function getRecentDates(
 
 /** 어제 일자 (분석/입력 탭 기본 선택값) */
 export function getYesterday(): string {
-  const d = new Date();
-  d.setDate(d.getDate() - 1);
-  return d.toISOString().split('T')[0];
+  return addDaysToDateKey(todayKst(), -1);
 }
