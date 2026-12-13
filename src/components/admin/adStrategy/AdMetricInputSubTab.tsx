@@ -22,6 +22,7 @@ import {
 import { DatePicker } from '../../lds/pickers';
 import { Notice, Toast, type ToastTone } from '../../lds/shell';
 import { api } from '../../../services/api/Api.ts';
+import { addDaysToDateKey, todayKst } from '../../../utils/DateUtil';
 import type {
   AdMetricDailyBundle,
   AdMetricDailyEntry,
@@ -85,6 +86,8 @@ type DailyKey =
 const POSITION_OTHER = 'OTHER';
 /** 시청률 · 리텐션(%) 칸 — 소수 둘째 자리까지(소수 자판) */
 const DECIMAL_STEP = 0.01;
+/** 입력 목록 기본 필터 — 최근 14일 */
+const FILTER_DEFAULT_DAYS = 14;
 
 type DailyForm = Partial<Record<DailyKey, number | null>>;
 
@@ -149,12 +152,8 @@ const AdMetricInputSubTab = () => {
   });
 
   // 입력된 토스 데이터 목록 (D-14 기본 필터)
-  const defaultFrom = (() => {
-    const d = new Date();
-    d.setDate(d.getDate() - 14);
-    return d.toISOString().split('T')[0];
-  })();
-  const defaultTo = new Date().toISOString().split('T')[0];
+  const defaultTo = todayKst();
+  const defaultFrom = addDaysToDateKey(defaultTo, -FILTER_DEFAULT_DAYS);
   const [filterFrom, setFilterFrom] = useState<string>(defaultFrom);
   const [filterTo, setFilterTo] = useState<string>(defaultTo);
 

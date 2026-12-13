@@ -18,6 +18,7 @@ import type { Review, ReviewListItem } from '../types/review.type';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { getReviewList } from '../services/api/review.api';
+import { dateKeyKst } from '../utils/DateUtil';
 import { useAuth } from '../context/AuthContext';
 import LoginModal from '../components/auth/LoginModal';
 
@@ -34,7 +35,7 @@ const convertToReview = (item: ReviewListItem): Review => ({
   startWeight: item.startWeight,
   endWeight: item.targetWeight,
   duration: item.period,
-  createdAt: new Date(item.regDateTime).toISOString().split('T')[0],
+  createdAt: dateKeyKst(new Date(item.regDateTime)),
   likes: item.likes,
   liked: item.liked, // 백엔드에서 받은 좋아요 상태
   hardestPeriod: item.question_hardest_period,

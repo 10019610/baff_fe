@@ -21,11 +21,15 @@ import type {
   AdMetricDailyTableRow,
 } from '../../../types/AdMetric.api.type.ts';
 import { getSampleTag, getYesterday } from '../../../utils/AdMetricUtil.ts';
+import { addDaysToDateKey } from '../../../utils/DateUtil';
 
 /**
  * 탭 ① 분석 — 값 칸 6장 + 일별 KPI 표 D-7.
  * 활성유저는 raw 명명(어뷰저 필터 전).
  */
+
+/** 일별 KPI 표 범위 — 고른 날 포함 7일 */
+const TABLE_RANGE_DAYS = 7;
 
 /** R 노출 기록 · 콘솔 값이 10% 넘게 벌어졌는지 */
 const isMismatch = (observed: number, reported: number | null) =>
@@ -149,11 +153,7 @@ const AdMetricAnalysisSubTab = () => {
     },
   });
 
-  const fromDate = (() => {
-    const d = new Date(date);
-    d.setDate(d.getDate() - 6);
-    return d.toISOString().split('T')[0];
-  })();
+  const fromDate = addDaysToDateKey(date, -(TABLE_RANGE_DAYS - 1));
 
   const { data: tableRows } = useQuery<AdMetricDailyTableRow[]>({
     queryKey: ['adMetricDailyTable', fromDate, date],
